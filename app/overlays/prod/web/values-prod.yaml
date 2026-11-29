@@ -10,4 +10,4 @@ resources:
     cpu: 100m
     memory: 64Mi
 image:
-  tag: 903e6db984cd4dbc9fd18a8b2f022235128d9c23
+  tag: d929d2791f6939e8c6cf6803bf82f74ec63b275e
