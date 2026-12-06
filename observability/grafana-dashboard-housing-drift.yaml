@@ -799,6 +799,281 @@ data:
           ]
         },
         {
+          "type": "stat",
+          "title": "Cutoff date",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 24,
+            "w": 5,
+            "h": 4
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "time:DD/MM/YYYY",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              },
+              "noValue": "No data"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "none",
+            "graphMode": "none",
+            "textMode": "auto",
+            "text": {
+              "valueSize": 20
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_window_timestamp_seconds{point=\"cutoff\"}) * 1000",
+              "refId": "A",
+              "instant": true
+            }
+          ],
+          "description": "Listings posted before this day are the ones the serving model was trained on; listings from this day on are the new listings compared with them."
+        },
+        {
+          "type": "stat",
+          "title": "Training listings (before cutoff)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "gridPos": {
+            "x": 5,
+            "y": 24,
+            "w": 9,
+            "h": 4
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              },
+              "noValue": "No data"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "^(From|To)$"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "time:DD/MM/YYYY"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Listings"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "locale"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "none",
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "text": {
+              "valueSize": 17,
+              "titleSize": 13
+            },
+            "justifyMode": "center",
+            "orientation": "vertical"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_window_timestamp_seconds{point=\"reference_start\"}) * 1000",
+              "refId": "A",
+              "legendFormat": "From",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_window_timestamp_seconds{point=\"reference_end\"}) * 1000",
+              "refId": "B",
+              "legendFormat": "To",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_window_rows{window=\"reference\"})",
+              "refId": "C",
+              "legendFormat": "Listings",
+              "instant": true
+            }
+          ],
+          "description": "Posting dates and number of listings in each group that the drift check compares."
+        },
+        {
+          "type": "stat",
+          "title": "New listings (from cutoff)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "gridPos": {
+            "x": 14,
+            "y": 24,
+            "w": 10,
+            "h": 4
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              },
+              "noValue": "No data"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "^(From|To)$"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "time:DD/MM/YYYY"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Listings"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "locale"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "none",
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "text": {
+              "valueSize": 17,
+              "titleSize": 13
+            },
+            "justifyMode": "center",
+            "orientation": "vertical"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_window_timestamp_seconds{point=\"current_start\"}) * 1000",
+              "refId": "A",
+              "legendFormat": "From",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_window_timestamp_seconds{point=\"current_end\"}) * 1000",
+              "refId": "B",
+              "legendFormat": "To",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_window_rows{window=\"current\"})",
+              "refId": "C",
+              "legendFormat": "Listings",
+              "instant": true
+            }
+          ],
+          "description": "Posting dates and number of listings in each group that the drift check compares."
+        },
+        {
           "type": "table",
           "title": "Numeric features: middle value",
           "description": "Middle value (median) of each numeric feature in the listings the model was trained on vs in new listings. Trend says whether it went up or down; Change is by how many percent. Diagnostic only, it does not decide drift. Latitude/longitude are left out.",
@@ -808,7 +1083,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 24,
+            "y": 28,
             "w": 24,
             "h": 6
           },
@@ -1053,7 +1328,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 30,
+            "y": 34,
             "w": 24,
             "h": 7
           },
@@ -2084,6 +2359,281 @@ data:
           ]
         },
         {
+          "type": "stat",
+          "title": "Ngày cắt",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 24,
+            "w": 5,
+            "h": 4
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "time:DD/MM/YYYY",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              },
+              "noValue": "Chưa có dữ liệu"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "none",
+            "graphMode": "none",
+            "textMode": "auto",
+            "text": {
+              "valueSize": 20
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_window_timestamp_seconds{point=\"cutoff\"}) * 1000",
+              "refId": "A",
+              "instant": true
+            }
+          ],
+          "description": "Tin đăng trước ngày này là các tin model đang chạy đã học; tin đăng từ ngày này trở đi là tin mới, được đem so với chúng."
+        },
+        {
+          "type": "stat",
+          "title": "Tin lúc train (trước ngày cắt)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "gridPos": {
+            "x": 5,
+            "y": 24,
+            "w": 9,
+            "h": 4
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              },
+              "noValue": "Chưa có dữ liệu"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "^(Từ\\ ngày|Đến\\ ngày)$"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "time:DD/MM/YYYY"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Số tin"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "locale"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "none",
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "text": {
+              "valueSize": 17,
+              "titleSize": 13
+            },
+            "justifyMode": "center",
+            "orientation": "vertical"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_window_timestamp_seconds{point=\"reference_start\"}) * 1000",
+              "refId": "A",
+              "legendFormat": "Từ ngày",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_window_timestamp_seconds{point=\"reference_end\"}) * 1000",
+              "refId": "B",
+              "legendFormat": "Đến ngày",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_window_rows{window=\"reference\"})",
+              "refId": "C",
+              "legendFormat": "Số tin",
+              "instant": true
+            }
+          ],
+          "description": "Khoảng ngày đăng và số tin của từng nhóm mà phép đo drift đem so với nhau."
+        },
+        {
+          "type": "stat",
+          "title": "Tin mới (từ ngày cắt)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "gridPos": {
+            "x": 14,
+            "y": 24,
+            "w": 10,
+            "h": 4
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              },
+              "noValue": "Chưa có dữ liệu"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": "^(Từ\\ ngày|Đến\\ ngày)$"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "time:DD/MM/YYYY"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Số tin"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "locale"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 0
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "none",
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "text": {
+              "valueSize": 17,
+              "titleSize": 13
+            },
+            "justifyMode": "center",
+            "orientation": "vertical"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_window_timestamp_seconds{point=\"current_start\"}) * 1000",
+              "refId": "A",
+              "legendFormat": "Từ ngày",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_window_timestamp_seconds{point=\"current_end\"}) * 1000",
+              "refId": "B",
+              "legendFormat": "Đến ngày",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_window_rows{window=\"current\"})",
+              "refId": "C",
+              "legendFormat": "Số tin",
+              "instant": true
+            }
+          ],
+          "description": "Khoảng ngày đăng và số tin của từng nhóm mà phép đo drift đem so với nhau."
+        },
+        {
           "type": "table",
           "title": "Đặc điểm số: giá trị giữa",
           "description": "Giá trị ở giữa (trung vị) của từng đặc điểm số trong các tin model đã học và trong tin mới. Xu hướng cho biết tăng hay giảm; Thay đổi là tăng/giảm bao nhiêu phần trăm. Chỉ để chẩn đoán, không quyết định drift. Vĩ độ/kinh độ không đưa vào.",
@@ -2093,7 +2643,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 24,
+            "y": 28,
             "w": 24,
             "h": 6
           },
@@ -2338,7 +2888,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 30,
+            "y": 34,
             "w": 24,
             "h": 7
           },

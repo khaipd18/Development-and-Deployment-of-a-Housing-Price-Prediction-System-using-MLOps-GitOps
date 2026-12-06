@@ -87,6 +87,13 @@ TEXT = {
                         "A PSI of 0.10 corresponds to prices moving evenly by about **+20% / −15%**. "
                         "The two tiles on the right show whether the middle price went up or down, and by how much; "
                         "**No change 0.0%** means it is the same as at training time."),
+        "drift.cutoff": "Cutoff date",
+        "drift.cutoff_desc": ("Listings posted before this day are the ones the serving model was trained on; listings "
+                              "from this day on are the new listings compared with them."),
+        "drift.ref_window": "Training listings (before cutoff)",
+        "drift.cur_window": "New listings (from cutoff)",
+        "drift.window_desc": "Posting dates and number of listings in each group that the drift check compares.",
+        "drift.from": "From", "drift.to": "To", "drift.count": "Listings",
         "drift.num_title": "Numeric features: middle value",
         "drift.num_desc": ("Middle value (median) of each numeric feature in the listings the model was trained on vs in new listings. "
                            "Trend says whether it went up or down; Change is by how many percent. Diagnostic only, it "
@@ -155,6 +162,13 @@ TEXT = {
                         "PSI 0,10 tương đương giá dịch đều khoảng **+20% / −15%**. "
                         "Hai ô bên phải cho biết giá ở giữa đang tăng hay giảm, và bao nhiêu phần trăm; "
                         "**Không đổi 0,0%** là bằng đúng lúc train."),
+        "drift.cutoff": "Ngày cắt",
+        "drift.cutoff_desc": ("Tin đăng trước ngày này là các tin model đang chạy đã học; tin đăng từ ngày này trở đi "
+                              "là tin mới, được đem so với chúng."),
+        "drift.ref_window": "Tin lúc train (trước ngày cắt)",
+        "drift.cur_window": "Tin mới (từ ngày cắt)",
+        "drift.window_desc": "Khoảng ngày đăng và số tin của từng nhóm mà phép đo drift đem so với nhau.",
+        "drift.from": "Từ ngày", "drift.to": "Đến ngày", "drift.count": "Số tin",
         "drift.num_title": "Đặc điểm số: giá trị giữa",
         "drift.num_desc": ("Giá trị ở giữa (trung vị) của từng đặc điểm số trong các tin model đã học và trong tin mới. "
                            "Xu hướng cho biết tăng hay giảm; Thay đổi là tăng/giảm bao nhiêu phần trăm. Chỉ để chẩn "
@@ -462,6 +476,41 @@ def shift_tile(title: str, metric: str, x: int, lang: str) -> dict:
     return panel
 
 
+DATE_UNIT = "time:DD/MM/YYYY"   # Grafana nhận mili giây, nên truy vấn nhân 1000
+
+
+def cutoff_tile(lang: str) -> dict:
+    t = TEXT[lang]
+    panel = stat(t["drift.cutoff"], 'max(housing_drift_window_timestamp_seconds{point="cutoff"}) * 1000',
+                 0, 24, 5, 4, unit=DATE_UNIT, text_size=20, description=t["drift.cutoff_desc"])
+    panel["options"]["colorMode"] = "none"
+    return panel
+
+
+def window_tile(lang: str, group: str, x: int) -> dict:
+    """Một nhóm tin: từ ngày, đến ngày, số tin (ba giá trị cạnh nhau trong một ô)."""
+    t = TEXT[lang]
+    ts = "max(housing_drift_window_timestamp_seconds{{point=\"{group}_{edge}\"}}) * 1000"
+    targets = [
+        dict(target(ts.format(group=group, edge="start"), t["drift.from"], instant=True), refId="A"),
+        dict(target(ts.format(group=group, edge="end"), t["drift.to"], instant=True), refId="B"),
+        dict(target(f'max(housing_drift_window_rows{{window="{group}"}})', t["drift.count"], instant=True), refId="C"),
+    ]
+    title = t["drift.ref_window" if group == "reference" else "drift.cur_window"]
+    panel = stat(title, "", x, 24, 19 // 2 + (1 if group == "current" else 0), 4, text_size=17,
+                 description=t["drift.window_desc"])
+    panel["targets"] = targets
+    panel["options"].update(colorMode="none", textMode="value_and_name", justifyMode="center", orientation="vertical")
+    panel["options"]["text"]["titleSize"] = 13
+    panel["fieldConfig"]["overrides"] = [
+        {"matcher": {"id": "byRegexp", "options": f'^({re.escape(t["drift.from"])}|{re.escape(t["drift.to"])})$'},
+         "properties": [{"id": "unit", "value": DATE_UNIT}]},
+        {"matcher": {"id": "byName", "options": t["drift.count"]},
+         "properties": [{"id": "unit", "value": "locale"}, {"id": "decimals", "value": 0}]},
+    ]
+    return panel
+
+
 GATE_STEPS = [{"color": "green", "value": None},
               {"color": "yellow", "value": WATCH},
               {"color": "red", "value": GATE}]
@@ -529,8 +578,11 @@ def drift_dashboard(lang: str) -> dict:
         },
         # Hàng cuối: lệch theo đơn vị của từng feature (chẩn đoán), để hiểu PSI theo feature.
         # Mỗi bảng một hàng, chiếm hết bề ngang: đặt cạnh nhau thì tiêu đề cột tiếng Việt bị cắt ở 1280 px.
-        shift_table(lang, numeric=True, x=0, y=24, w=24, h=6),
-        shift_table(lang, numeric=False, x=0, y=30, w=24, h=7),
+        cutoff_tile(lang),
+        window_tile(lang, "reference", 5),
+        window_tile(lang, "current", 14),
+        shift_table(lang, numeric=True, x=0, y=28, w=24, h=6),
+        shift_table(lang, numeric=False, x=0, y=34, w=24, h=7),
     ]
     return dashboard("drift", lang, panels, ["housing", "mlops", "T11", "drift"], "1m", "now-7d",
                      [ds_variable(lang)])
