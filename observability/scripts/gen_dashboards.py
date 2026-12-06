@@ -157,17 +157,22 @@ def api_target(expr: str, legend: str, ref: str) -> dict:
     return {"expr": expr, "legendFormat": legend, "refId": ref, "datasource": DS}
 
 
-def api_panel(pid, title, desc, x, y, h, targets, unit, red=None) -> dict:
+def api_panel(pid, title, desc, x, y, h, targets, unit, red=None, soft_max=None) -> dict:
     steps = [{"color": "green", "value": None}]
     if red is not None:
         steps.append({"color": "red", "value": red})
+    custom = {"lineWidth": 2, "fillOpacity": 8, "showPoints": "never"}
+    if soft_max is not None:
+        # Không có lỗi thì chuỗi toàn 0 và Grafana tự giãn trục tới 10000%. Ghim đáy 0 và để
+        # mặc định tới soft_max; giá trị vượt soft_max thì trục tự giãn theo.
+        custom.update(axisSoftMin=0, axisSoftMax=soft_max, thresholdsStyle={"mode": "line"})
     return {
         "id": pid, "title": title, "type": "timeseries",
         "gridPos": {"h": h, "w": 12, "x": x, "y": y},
         "description": desc, "datasource": DS, "targets": targets,
         "fieldConfig": {"defaults": {
             "unit": unit,
-            "custom": {"lineWidth": 2, "fillOpacity": 8, "showPoints": "never"},
+            "custom": custom,
             "thresholds": {"mode": "absolute", "steps": steps},
         }, "overrides": []},
         "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"]},
@@ -192,7 +197,7 @@ def api_dashboard(lang: str) -> dict:
         ], "reqps"),
         api_panel(3, t["api.errors"], t["api.errors_desc"], 0, 9, 8, [
             api_target('housing:api_error_ratio5m{namespace=~"$namespace"}', "{{namespace}}", "A"),
-        ], "percentunit", red=0.05),
+        ], "percentunit", red=0.05, soft_max=0.1),
         api_panel(4, t["api.status"], t["api.status_desc"], 12, 9, 8, [
             api_target(f"sum by (status) (rate(http_requests_total{{{sel}}}[5m]))", "{{status}}", "A"),
         ], "reqps"),
