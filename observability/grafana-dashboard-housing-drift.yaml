@@ -105,7 +105,8 @@ data:
                     "value": 1
                   }
                 ]
-              }
+              },
+              "noValue": "No data"
             },
             "overrides": []
           },
@@ -168,7 +169,8 @@ data:
                     "value": 3888000
                   }
                 ]
-              }
+              },
+              "noValue": "No data"
             },
             "overrides": []
           },
@@ -230,7 +232,8 @@ data:
                     "value": 0.1
                   }
                 ]
-              }
+              },
+              "noValue": "No data"
             },
             "overrides": []
           },
@@ -292,7 +295,8 @@ data:
                     "value": 0.1
                   }
                 ]
-              }
+              },
+              "noValue": "No data"
             },
             "overrides": []
           },
@@ -367,7 +371,8 @@ data:
                     "value": 0.1
                   }
                 ]
-              }
+              },
+              "noValue": "No data"
             },
             "overrides": []
           },
@@ -435,7 +440,8 @@ data:
                     "value": 0.2
                   }
                 ]
-              }
+              },
+              "noValue": "No data"
             },
             "overrides": []
           },
@@ -555,7 +561,8 @@ data:
                     "value": 1
                   }
                 ]
-              }
+              },
+              "noValue": "Chưa có dữ liệu"
             },
             "overrides": []
           },
@@ -601,7 +608,7 @@ data:
           },
           "fieldConfig": {
             "defaults": {
-              "unit": "s",
+              "unit": "suffix: ngày",
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
@@ -611,14 +618,16 @@ data:
                   },
                   {
                     "color": "yellow",
-                    "value": 2592000
+                    "value": 30
                   },
                   {
                     "color": "red",
-                    "value": 3888000
+                    "value": 45
                   }
                 ]
-              }
+              },
+              "decimals": 1,
+              "noValue": "Chưa có dữ liệu"
             },
             "overrides": []
           },
@@ -643,7 +652,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "time() - max(housing_drift_last_detection_timestamp_seconds)",
+              "expr": "(time() - max(housing_drift_last_detection_timestamp_seconds)) / 86400",
               "refId": "A",
               "instant": true
             }
@@ -680,7 +689,8 @@ data:
                     "value": 0.1
                   }
                 ]
-              }
+              },
+              "noValue": "Chưa có dữ liệu"
             },
             "overrides": []
           },
@@ -742,7 +752,8 @@ data:
                     "value": 0.1
                   }
                 ]
-              }
+              },
+              "noValue": "Chưa có dữ liệu"
             },
             "overrides": []
           },
@@ -817,7 +828,8 @@ data:
                     "value": 0.1
                   }
                 ]
-              }
+              },
+              "noValue": "Chưa có dữ liệu"
             },
             "overrides": []
           },
@@ -885,7 +897,8 @@ data:
                     "value": 0.2
                   }
                 ]
-              }
+              },
+              "noValue": "Chưa có dữ liệu"
             },
             "overrides": []
           },
