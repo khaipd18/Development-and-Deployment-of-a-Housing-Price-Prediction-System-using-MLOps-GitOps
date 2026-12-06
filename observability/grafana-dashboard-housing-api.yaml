@@ -1,9 +1,9 @@
-# Dashboard Grafana cho T11. Sidecar của kube-prometheus-stack tự nạp mọi ConfigMap
-# mang nhãn grafana_dashboard="1", nên không cần thao tác tay trên giao diện Grafana
-# — dashboard nằm trong Git như mọi thứ khác.
+# Dashboard Grafana cho API (T11), hai bản EN/VI. Sidecar của kube-prometheus-stack tự
+# nạp mọi ConfigMap mang nhãn grafana_dashboard="1", mỗi khoá data là một dashboard.
 #
 # PromQL dùng đúng nhãn do API phát ra, đã kiểm chứng bằng cách chạy API rồi đọc
 # /metrics chứ không đoán: handler, method, le cho histogram; thêm status cho counter.
+# SINH BỞI observability/scripts/gen_dashboards.py — không sửa tay.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -15,20 +15,35 @@ data:
   housing-api.json: |
     {
       "uid": "housing-mlops-api",
-      "title": "Housing MLOps — API và tài nguyên",
+      "title": "Housing MLOps — API & Resources",
       "tags": [
         "housing",
         "mlops",
-        "T11"
+        "T11",
+        "en"
       ],
       "timezone": "browser",
       "schemaVersion": 39,
-      "version": 1,
+      "version": 2,
       "refresh": "30s",
       "time": {
         "from": "now-1h",
         "to": "now"
       },
+      "links": [
+        {
+          "title": "Tiếng Việt",
+          "tooltip": "Xem bản tiếng Việt của dashboard này",
+          "type": "link",
+          "url": "/d/housing-mlops-api-vi",
+          "icon": "external link",
+          "keepTime": true,
+          "includeVars": true,
+          "targetBlank": false,
+          "asDropdown": false,
+          "tags": []
+        }
+      ],
       "templating": {
         "list": [
           {
@@ -37,7 +52,7 @@ data:
             "query": "prometheus",
             "current": {},
             "hide": 0,
-            "label": "Nguồn dữ liệu"
+            "label": "Data source"
           },
           {
             "name": "namespace",
@@ -54,14 +69,14 @@ data:
               "value": "$__all"
             },
             "refresh": 2,
-            "label": "Môi trường"
+            "label": "Environment"
           }
         ]
       },
       "panels": [
         {
           "id": 1,
-          "title": "Latency endpoint /predict — p50 / p95 / p99",
+          "title": "/predict latency — p50 / p95 / p99",
           "type": "timeseries",
           "gridPos": {
             "h": 9,
@@ -69,7 +84,7 @@ data:
             "x": 0,
             "y": 0
           },
-          "description": "Phân vị latency của chính endpoint dự đoán. Histogram không có nhãn status nên số này gộp cả request lỗi.",
+          "description": "Latency percentiles of the prediction endpoint itself. The histogram has no status label, so failed requests are included.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -144,7 +159,7 @@ data:
         },
         {
           "id": 2,
-          "title": "Request rate theo endpoint",
+          "title": "Request rate by endpoint",
           "type": "timeseries",
           "gridPos": {
             "h": 9,
@@ -152,7 +167,463 @@ data:
             "x": 12,
             "y": 0
           },
-          "description": "Lưu lượng từng endpoint. Dùng để biết tải đến từ đâu khi latency tăng.",
+          "description": "Traffic per endpoint, to see where load comes from when latency rises.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "targets": [
+            {
+              "expr": "sum by (handler) (rate(http_requests_total{job=\"housing-api\",namespace=~\"$namespace\"}[5m]))",
+              "legendFormat": "{{handler}}",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps",
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 3,
+          "title": "5xx error ratio",
+          "type": "timeseries",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 9
+          },
+          "description": "Reuses the recording rule housing:api_error_ratio5m, the same definition the alert and the canary analysis use.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "targets": [
+            {
+              "expr": "housing:api_error_ratio5m{namespace=~\"$namespace\"}",
+              "legendFormat": "{{namespace}}",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.05
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 4,
+          "title": "Responses by status code",
+          "type": "timeseries",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 9
+          },
+          "description": "Full status codes (should_group_status_codes=False), so 503 (model missing) is separated from 422 (invalid input).",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "targets": [
+            {
+              "expr": "sum by (status) (rate(http_requests_total{job=\"housing-api\",namespace=~\"$namespace\"}[5m]))",
+              "legendFormat": "{{status}}",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps",
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 5,
+          "title": "CPU by pod",
+          "type": "timeseries",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 17
+          },
+          "description": "From cAdvisor. Rising latency with CPU at its limit is the signal for the HPA to scale out.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "targets": [
+            {
+              "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=~\"$namespace\",container!=\"\",pod=~\"housing-.*\"}[5m]))",
+              "legendFormat": "{{pod}}",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 6,
+          "title": "Memory by pod",
+          "type": "timeseries",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 17
+          },
+          "description": "Working set. The XGBoost model is loaded in-process, so the API uses more memory than the web pod.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "targets": [
+            {
+              "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=~\"$namespace\",container!=\"\",pod=~\"housing-.*\"})",
+              "legendFormat": "{{pod}}",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        }
+      ]
+    }
+  housing-api-vi.json: |
+    {
+      "uid": "housing-mlops-api-vi",
+      "title": "Housing MLOps — API và tài nguyên",
+      "tags": [
+        "housing",
+        "mlops",
+        "T11",
+        "vi"
+      ],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "version": 2,
+      "refresh": "30s",
+      "time": {
+        "from": "now-1h",
+        "to": "now"
+      },
+      "links": [
+        {
+          "title": "English",
+          "tooltip": "View the English version of this dashboard",
+          "type": "link",
+          "url": "/d/housing-mlops-api",
+          "icon": "external link",
+          "keepTime": true,
+          "includeVars": true,
+          "targetBlank": false,
+          "asDropdown": false,
+          "tags": []
+        }
+      ],
+      "templating": {
+        "list": [
+          {
+            "name": "DS_PROMETHEUS",
+            "type": "datasource",
+            "query": "prometheus",
+            "current": {},
+            "hide": 0,
+            "label": "Nguồn dữ liệu"
+          },
+          {
+            "name": "namespace",
+            "type": "query",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${DS_PROMETHEUS}"
+            },
+            "query": "label_values(http_requests_total{job=\"housing-api\"}, namespace)",
+            "includeAll": true,
+            "multi": true,
+            "current": {
+              "text": "All",
+              "value": "$__all"
+            },
+            "refresh": 2,
+            "label": "Môi trường"
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "title": "Độ trễ /predict — p50 / p95 / p99",
+          "type": "timeseries",
+          "gridPos": {
+            "h": 9,
+            "w": 12,
+            "x": 0,
+            "y": 0
+          },
+          "description": "Phân vị độ trễ của chính endpoint dự đoán. Histogram không có nhãn status nên số này gộp cả request lỗi.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"housing-api\",namespace=~\"$namespace\",handler=\"/predict\"}[5m])))",
+              "legendFormat": "p50",
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              }
+            },
+            {
+              "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"housing-api\",namespace=~\"$namespace\",handler=\"/predict\"}[5m])))",
+              "legendFormat": "p95",
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              }
+            },
+            {
+              "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"housing-api\",namespace=~\"$namespace\",handler=\"/predict\"}[5m])))",
+              "legendFormat": "p99",
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 8,
+                "showPoints": "never"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "bottom",
+              "calcs": [
+                "lastNotNull",
+                "max"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          }
+        },
+        {
+          "id": 2,
+          "title": "Số request theo endpoint",
+          "type": "timeseries",
+          "gridPos": {
+            "h": 9,
+            "w": 12,
+            "x": 12,
+            "y": 0
+          },
+          "description": "Lưu lượng từng endpoint, để biết tải đến từ đâu khi độ trễ tăng.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -213,7 +684,7 @@ data:
             "x": 0,
             "y": 9
           },
-          "description": "Dùng lại recording rule housing:api_error_ratio5m — cùng định nghĩa với alert và với canary ở T12.",
+          "description": "Dùng lại recording rule housing:api_error_ratio5m, cùng định nghĩa với alert và với phân tích canary.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -339,7 +810,7 @@ data:
             "x": 0,
             "y": 17
           },
-          "description": "Từ cAdvisor. Latency tăng mà CPU chạm trần là dấu hiệu cần HPA (việc T12).",
+          "description": "Từ cAdvisor. Độ trễ tăng mà CPU chạm trần là dấu hiệu để HPA tăng số pod.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -400,7 +871,7 @@ data:
             "x": 12,
             "y": 17
           },
-          "description": "Working set. Model XGBoost nạp trong tiến trình nên API tốn bộ nhớ hơn web.",
+          "description": "Working set. Model XGBoost nạp trong tiến trình nên API tốn bộ nhớ hơn pod web.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
