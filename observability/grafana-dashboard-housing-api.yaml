@@ -250,7 +250,12 @@ data:
               "custom": {
                 "lineWidth": 2,
                 "fillOpacity": 8,
-                "showPoints": "never"
+                "showPoints": "never",
+                "axisSoftMin": 0,
+                "axisSoftMax": 0.1,
+                "thresholdsStyle": {
+                  "mode": "line"
+                }
               },
               "thresholds": {
                 "mode": "absolute",
@@ -706,7 +711,12 @@ data:
               "custom": {
                 "lineWidth": 2,
                 "fillOpacity": 8,
-                "showPoints": "never"
+                "showPoints": "never",
+                "axisSoftMin": 0,
+                "axisSoftMax": 0.1,
+                "thresholdsStyle": {
+                  "mode": "line"
+                }
               },
               "thresholds": {
                 "mode": "absolute",
