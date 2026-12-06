@@ -328,6 +328,174 @@ data:
           ]
         },
         {
+          "type": "text",
+          "title": "How to read this",
+          "gridPos": {
+            "x": 0,
+            "y": 5,
+            "w": 12,
+            "h": 7
+          },
+          "options": {
+            "mode": "markdown",
+            "content": "**PSI** measures how different the prices of new listings are from the prices the model was trained on.\n\n- Below **0.07**: fine\n- **0.07–0.10**: keep an eye on it\n- **0.10** or more (actual *or* predicted price): **drift** → retrain the model\n\nA PSI of 0.10 corresponds to prices moving evenly by about **+20% / −15%**. The two tiles on the right show how much prices have moved."
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "No data"
+            },
+            "overrides": []
+          }
+        },
+        {
+          "type": "stat",
+          "title": "Actual price vs training",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 5,
+            "w": 6,
+            "h": 7
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "yellow",
+                    "value": -0.15
+                  },
+                  {
+                    "color": "green",
+                    "value": -0.1
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 0.1
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.2
+                  }
+                ]
+              },
+              "decimals": 1,
+              "noValue": "No data"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "auto",
+            "text": {
+              "valueSize": 36
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_target_median_shift_ratio)",
+              "refId": "A",
+              "instant": true
+            }
+          ],
+          "description": "Median price of new listings compared with the listings the model was trained on. Green: within 10%; yellow: from 10% up to the shift that matches the PSI trigger (+20% / -15%); red: beyond it. Shown to make PSI easier to read; it does not decide drift."
+        },
+        {
+          "type": "stat",
+          "title": "Predicted price vs training",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "gridPos": {
+            "x": 18,
+            "y": 5,
+            "w": 6,
+            "h": 7
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "yellow",
+                    "value": -0.15
+                  },
+                  {
+                    "color": "green",
+                    "value": -0.1
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 0.1
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.2
+                  }
+                ]
+              },
+              "decimals": 1,
+              "noValue": "No data"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "auto",
+            "text": {
+              "valueSize": 36
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_prediction_median_shift_ratio)",
+              "refId": "A",
+              "instant": true
+            }
+          ],
+          "description": "Median price of new listings compared with the listings the model was trained on. Green: within 10%; yellow: from 10% up to the shift that matches the PSI trigger (+20% / -15%); red: beyond it. Shown to make PSI easier to read; it does not decide drift."
+        },
+        {
           "type": "timeseries",
           "title": "Drift decision — PSI of actual vs predicted price (CT trigger 0.10)",
           "description": "Drift when the decile PSI of the actual price OR of the price predicted by the serving model reaches 0.10, comparing new listings with the model's training rows. Yellow 0.07 is a watch band only. With decile bins, 0.10 corresponds to a uniform price shift of roughly +20% / -15%.",
@@ -337,7 +505,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 5,
+            "y": 12,
             "w": 14,
             "h": 9
           },
@@ -416,7 +584,7 @@ data:
           },
           "gridPos": {
             "x": 14,
-            "y": 5,
+            "y": 12,
             "w": 10,
             "h": 9
           },
@@ -785,6 +953,174 @@ data:
           ]
         },
         {
+          "type": "text",
+          "title": "Cách đọc",
+          "gridPos": {
+            "x": 0,
+            "y": 5,
+            "w": 12,
+            "h": 7
+          },
+          "options": {
+            "mode": "markdown",
+            "content": "**PSI** đo giá của tin mới khác bao nhiêu so với giá lúc model được train.\n\n- Dưới **0,07**: ổn\n- **0,07–0,10**: cần theo dõi\n- Từ **0,10** (giá thật *hoặc* giá dự đoán): **drift** → train lại model\n\nPSI 0,10 tương đương giá dịch đều khoảng **+20% / −15%**. Hai ô bên phải cho biết giá đang lệch bao nhiêu phần trăm."
+          },
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "Chưa có dữ liệu"
+            },
+            "overrides": []
+          }
+        },
+        {
+          "type": "stat",
+          "title": "Giá thật lệch so với lúc train",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 5,
+            "w": 6,
+            "h": 7
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "yellow",
+                    "value": -0.15
+                  },
+                  {
+                    "color": "green",
+                    "value": -0.1
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 0.1
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.2
+                  }
+                ]
+              },
+              "decimals": 1,
+              "noValue": "Chưa có dữ liệu"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "auto",
+            "text": {
+              "valueSize": 36
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_target_median_shift_ratio)",
+              "refId": "A",
+              "instant": true
+            }
+          ],
+          "description": "Giá trung vị của tin mới so với các tin model đã học. Xanh: lệch dưới 10%; vàng: từ 10% tới mức tương đương ngưỡng PSI (+20% / -15%); đỏ: vượt mức đó. Chỉ để PSI dễ đọc hơn, không dùng để quyết định drift."
+        },
+        {
+          "type": "stat",
+          "title": "Giá dự đoán lệch so với lúc train",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "gridPos": {
+            "x": 18,
+            "y": 5,
+            "w": 6,
+            "h": 7
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "yellow",
+                    "value": -0.15
+                  },
+                  {
+                    "color": "green",
+                    "value": -0.1
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 0.1
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.2
+                  }
+                ]
+              },
+              "decimals": 1,
+              "noValue": "Chưa có dữ liệu"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "background",
+            "graphMode": "none",
+            "textMode": "auto",
+            "text": {
+              "valueSize": 36
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_prediction_median_shift_ratio)",
+              "refId": "A",
+              "instant": true
+            }
+          ],
+          "description": "Giá trung vị của tin mới so với các tin model đã học. Xanh: lệch dưới 10%; vàng: từ 10% tới mức tương đương ngưỡng PSI (+20% / -15%); đỏ: vượt mức đó. Chỉ để PSI dễ đọc hơn, không dùng để quyết định drift."
+        },
+        {
           "type": "timeseries",
           "title": "Quyết định drift — PSI giá thật và giá dự đoán (kích hoạt CT ở 0,10)",
           "description": "Drift khi PSI decile của giá thật HOẶC của giá do model đang serve dự đoán đạt 0,10, so tin mới với các dòng model đã học. Dải vàng 0,07 chỉ để theo dõi. Với bin decile, 0,10 tương ứng giá dịch đều khoảng +20% / -15%.",
@@ -794,7 +1130,7 @@ data:
           },
           "gridPos": {
             "x": 0,
-            "y": 5,
+            "y": 12,
             "w": 14,
             "h": 9
           },
@@ -873,7 +1209,7 @@ data:
           },
           "gridPos": {
             "x": 14,
-            "y": 5,
+            "y": 12,
             "w": 10,
             "h": 9
           },
