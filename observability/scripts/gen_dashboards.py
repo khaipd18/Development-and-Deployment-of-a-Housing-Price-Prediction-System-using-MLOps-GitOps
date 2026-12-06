@@ -30,6 +30,7 @@ WATCH, GATE, FEATURE_PSI = 0.07, 0.10, 0.20
 TEXT = {
     "en": {
         "switch": "Tiếng Việt",
+        "no_data": "No data",
         "switch_tip": "Xem bản tiếng Việt của dashboard này",
         "data_source": "Data source",
         "environment": "Environment",
@@ -72,6 +73,7 @@ TEXT = {
     },
     "vi": {
         "switch": "English",
+        "no_data": "Chưa có dữ liệu",
         "switch_tip": "View the English version of this dashboard",
         "data_source": "Nguồn dữ liệu",
         "environment": "Môi trường",
@@ -144,8 +146,16 @@ def dashboard(kind: str, lang: str, panels: list, tags: list, refresh: str, time
         "time": {"from": time_from, "to": "now"},
         "links": [switch_link(kind, lang)],
         "templating": {"list": variables},
-        "panels": panels,
+        "panels": [_with_no_value(panel, lang) for panel in panels],
     }
+
+
+# Grafana không có giao diện tiếng Việt (12.1.1 chỉ có 20 ngôn ngữ), nên chữ do Grafana tự vẽ
+# như "No data" hay đơn vị "days" giữ tiếng Anh. Chữ thay cho "No data" thì đặt được theo
+# từng panel; đơn vị thời gian thì bản VI tự đổi ra ngày (xem drift.last).
+def _with_no_value(panel: dict, lang: str) -> dict:
+    panel.setdefault("fieldConfig", {"defaults": {}, "overrides": []})["defaults"]["noValue"] = TEXT[lang]["no_data"]
+    return panel
 
 
 # ----------------------------------------------------------------------------- API
@@ -246,6 +256,26 @@ def stat(title, expr, gx, gy, gw, gh, unit=None, mappings=None, steps=None, text
     return panel
 
 
+def last_check_tile(lang: str) -> dict:
+    """Thời gian từ lần đo drift gần nhất; vàng sau 30 ngày, đỏ sau 45 ngày.
+
+    Bản EN dùng đơn vị giây có sẵn (Grafana tự hiện "days"/"hours"). Grafana không dịch đơn vị
+    sang tiếng Việt, nên bản VI chia sẵn ra ngày và dùng hậu tố "ngày".
+    """
+    expr = "time() - max(housing_drift_last_detection_timestamp_seconds)"
+    if lang == "en":
+        return stat(TEXT[lang]["drift.last"], expr, 6, 0, 6, 5, unit="s", text_size=28,
+                    steps=[{"color": "green", "value": None},
+                           {"color": "yellow", "value": 30 * 86400},
+                           {"color": "red", "value": 45 * 86400}])
+    panel = stat(TEXT[lang]["drift.last"], f"({expr}) / 86400", 6, 0, 6, 5, unit="suffix: ngày", text_size=28,
+                 steps=[{"color": "green", "value": None},
+                        {"color": "yellow", "value": 30},
+                        {"color": "red", "value": 45}])
+    panel["fieldConfig"]["defaults"]["decimals"] = 1
+    return panel
+
+
 GATE_STEPS = [{"color": "green", "value": None},
               {"color": "yellow", "value": WATCH},
               {"color": "red", "value": GATE}]
@@ -262,11 +292,7 @@ def drift_dashboard(lang: str) -> dict:
                  "0": {"text": t["drift.no"], "color": "green", "index": 0},
                  "1": {"text": t["drift.yes"], "color": "red", "index": 1}}}],
              steps=[{"color": "green", "value": None}, {"color": "red", "value": 1}]),
-        stat(t["drift.last"], "time() - max(housing_drift_last_detection_timestamp_seconds)",
-             6, 0, 6, 5, unit="s", text_size=28,
-             steps=[{"color": "green", "value": None},
-                    {"color": "yellow", "value": 2592000},   # 30 ngày
-                    {"color": "red", "value": 3888000}]),    # 45 ngày
+        last_check_tile(lang),
         stat(t["drift.actual"], "max(housing_target_drift_psi)", 12, 0, 6, 5, steps=GATE_STEPS),
         stat(t["drift.predicted"], "max(housing_prediction_drift_psi)", 18, 0, 6, 5, steps=GATE_STEPS),
         {
