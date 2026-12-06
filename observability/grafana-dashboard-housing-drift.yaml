@@ -801,7 +801,7 @@ data:
         {
           "type": "table",
           "title": "Numeric features: middle value",
-          "description": "Median of each numeric feature at training time vs in new listings, with the relative change. Diagnostic only, it does not decide drift. Latitude/longitude are left out.",
+          "description": "Middle value (median) of each numeric feature in the listings the model was trained on vs in new listings. Trend says whether it went up or down; Change is by how many percent. Diagnostic only, it does not decide drift. Latitude/longitude are left out.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -809,8 +809,8 @@ data:
           "gridPos": {
             "x": 0,
             "y": 24,
-            "w": 11,
-            "h": 7
+            "w": 24,
+            "h": 6
           },
           "targets": [
             {
@@ -838,7 +838,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (feature) (housing_drift_feature_shift{summary=\"median\",feature!~\"lat|lng\"})",
+              "expr": "label_replace(max by (feature) (housing_drift_feature_shift{summary=\"median\",feature!~\"lat|lng\"}) > 0.005, \"huong\", \"Up\", \"\", \"\") or label_replace(-(max by (feature) (housing_drift_feature_shift{summary=\"median\",feature!~\"lat|lng\"})) > 0.005, \"huong\", \"Down\", \"\", \"\") or label_replace(abs(max by (feature) (housing_drift_feature_shift{summary=\"median\",feature!~\"lat|lng\"})) <= 0.005, \"huong\", \"No change\", \"\", \"\")",
               "refId": "C",
               "instant": true,
               "format": "table"
@@ -866,6 +866,7 @@ data:
                   "category": "Group",
                   "Value #A": "Training",
                   "Value #B": "New",
+                  "huong": "Trend",
                   "Value #C": "Change"
                 },
                 "indexByName": {
@@ -873,7 +874,8 @@ data:
                   "category": 1,
                   "Value #A": 2,
                   "Value #B": 3,
-                  "Value #C": 4
+                  "huong": 4,
+                  "Value #C": 5
                 }
               }
             }
@@ -881,7 +883,8 @@ data:
           "fieldConfig": {
             "defaults": {
               "custom": {
-                "align": "auto"
+                "align": "auto",
+                "minWidth": 50
               },
               "noValue": "No data"
             },
@@ -894,7 +897,7 @@ data:
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 130
+                    "value": 160
                   }
                 ]
               },
@@ -906,7 +909,7 @@ data:
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 85
+                    "value": 110
                   }
                 ]
               },
@@ -918,7 +921,19 @@ data:
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 80
+                    "value": 110
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Trend"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 120
                   }
                 ]
               },
@@ -930,7 +945,7 @@ data:
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 85
+                    "value": 110
                   }
                 ]
               },
@@ -967,7 +982,7 @@ data:
               {
                 "matcher": {
                   "id": "byRegexp",
-                  "options": "Training|New"
+                  "options": "^(Training|New)$"
                 },
                 "properties": [
                   {
@@ -996,16 +1011,8 @@ data:
                       "mode": "absolute",
                       "steps": [
                         {
-                          "color": "red",
-                          "value": null
-                        },
-                        {
-                          "color": "yellow",
-                          "value": -0.2
-                        },
-                        {
                           "color": "green",
-                          "value": -0.1
+                          "value": null
                         },
                         {
                           "color": "yellow",
@@ -1038,16 +1045,16 @@ data:
         },
         {
           "type": "table",
-          "title": "Group features: most common group",
-          "description": "For each group feature, the most common group at training time and its share then vs in new listings; the change is in percentage points. Diagnostic only.",
+          "title": "Group features: share of the most common group",
+          "description": "For each group feature: the most common group in the listings the model was trained on, and what percentage of listings belong to it — then and in new listings. Example: 8% of training listings were in ward Bình Trưng, 9% of new listings are, so the trend is Up. Diagnostic only.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
           "gridPos": {
-            "x": 11,
-            "y": 24,
-            "w": 13,
+            "x": 0,
+            "y": 30,
+            "w": 24,
             "h": 7
           },
           "targets": [
@@ -1076,7 +1083,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (feature) (housing_drift_feature_shift{summary=\"top_share\"})",
+              "expr": "label_replace(max by (feature) (housing_drift_feature_shift{summary=\"top_share\"}) > 0.005, \"huong\", \"Up\", \"\", \"\") or label_replace(-(max by (feature) (housing_drift_feature_shift{summary=\"top_share\"})) > 0.005, \"huong\", \"Down\", \"\", \"\") or label_replace(abs(max by (feature) (housing_drift_feature_shift{summary=\"top_share\"})) <= 0.005, \"huong\", \"No change\", \"\", \"\")",
               "refId": "C",
               "instant": true,
               "format": "table"
@@ -1097,13 +1104,15 @@ data:
                   "Time": true,
                   "Time 1": true,
                   "Time 2": true,
-                  "Time 3": true
+                  "Time 3": true,
+                  "Value #C": true
                 },
                 "renameByName": {
                   "feature": "Feature",
                   "category": "Group",
-                  "Value #A": "Training",
-                  "Value #B": "New",
+                  "Value #A": "% at training",
+                  "Value #B": "% new",
+                  "huong": "Trend",
                   "Value #C": "Change"
                 },
                 "indexByName": {
@@ -1111,7 +1120,8 @@ data:
                   "category": 1,
                   "Value #A": 2,
                   "Value #B": 3,
-                  "Value #C": 4
+                  "huong": 4,
+                  "Value #C": 5
                 }
               }
             }
@@ -1119,7 +1129,8 @@ data:
           "fieldConfig": {
             "defaults": {
               "custom": {
-                "align": "auto"
+                "align": "auto",
+                "minWidth": 50
               },
               "noValue": "No data"
             },
@@ -1132,7 +1143,7 @@ data:
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 95
+                    "value": 160
                   }
                 ]
               },
@@ -1144,43 +1155,43 @@ data:
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 130
+                    "value": 180
                   }
                 ]
               },
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Training"
+                  "options": "% at training"
                 },
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 85
+                    "value": 140
                   }
                 ]
               },
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "New"
+                  "options": "% new"
                 },
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 75
+                    "value": 120
                   }
                 ]
               },
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Change"
+                  "options": "Trend"
                 },
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 85
+                    "value": 120
                   }
                 ]
               },
@@ -1221,7 +1232,7 @@ data:
               {
                 "matcher": {
                   "id": "byRegexp",
-                  "options": "Training|New"
+                  "options": "^(%\\ at\\ training|%\\ new)$"
                 },
                 "properties": [
                   {
@@ -1254,16 +1265,8 @@ data:
                       "mode": "absolute",
                       "steps": [
                         {
-                          "color": "red",
-                          "value": null
-                        },
-                        {
-                          "color": "yellow",
-                          "value": -0.2
-                        },
-                        {
                           "color": "green",
-                          "value": -0.1
+                          "value": null
                         },
                         {
                           "color": "yellow",
@@ -2083,7 +2086,7 @@ data:
         {
           "type": "table",
           "title": "Đặc điểm số: giá trị giữa",
-          "description": "Trung vị của từng đặc điểm số lúc train và ở tin mới, kèm % thay đổi. Chỉ để chẩn đoán, không quyết định drift. Vĩ độ/kinh độ không đưa vào.",
+          "description": "Giá trị ở giữa (trung vị) của từng đặc điểm số trong các tin model đã học và trong tin mới. Xu hướng cho biết tăng hay giảm; Thay đổi là tăng/giảm bao nhiêu phần trăm. Chỉ để chẩn đoán, không quyết định drift. Vĩ độ/kinh độ không đưa vào.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -2091,8 +2094,8 @@ data:
           "gridPos": {
             "x": 0,
             "y": 24,
-            "w": 11,
-            "h": 7
+            "w": 24,
+            "h": 6
           },
           "targets": [
             {
@@ -2120,7 +2123,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (feature) (housing_drift_feature_shift{summary=\"median\",feature!~\"lat|lng\"})",
+              "expr": "label_replace(max by (feature) (housing_drift_feature_shift{summary=\"median\",feature!~\"lat|lng\"}) > 0.005, \"huong\", \"Tăng\", \"\", \"\") or label_replace(-(max by (feature) (housing_drift_feature_shift{summary=\"median\",feature!~\"lat|lng\"})) > 0.005, \"huong\", \"Giảm\", \"\", \"\") or label_replace(abs(max by (feature) (housing_drift_feature_shift{summary=\"median\",feature!~\"lat|lng\"})) <= 0.005, \"huong\", \"Không đổi\", \"\", \"\")",
               "refId": "C",
               "instant": true,
               "format": "table"
@@ -2148,6 +2151,7 @@ data:
                   "category": "Nhóm",
                   "Value #A": "Lúc train",
                   "Value #B": "Tin mới",
+                  "huong": "Xu hướng",
                   "Value #C": "Thay đổi"
                 },
                 "indexByName": {
@@ -2155,7 +2159,8 @@ data:
                   "category": 1,
                   "Value #A": 2,
                   "Value #B": 3,
-                  "Value #C": 4
+                  "huong": 4,
+                  "Value #C": 5
                 }
               }
             }
@@ -2163,7 +2168,8 @@ data:
           "fieldConfig": {
             "defaults": {
               "custom": {
-                "align": "auto"
+                "align": "auto",
+                "minWidth": 50
               },
               "noValue": "Chưa có dữ liệu"
             },
@@ -2176,7 +2182,7 @@ data:
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 130
+                    "value": 160
                   }
                 ]
               },
@@ -2188,7 +2194,7 @@ data:
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 85
+                    "value": 110
                   }
                 ]
               },
@@ -2200,7 +2206,19 @@ data:
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 80
+                    "value": 110
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Xu hướng"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 120
                   }
                 ]
               },
@@ -2212,7 +2230,7 @@ data:
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 85
+                    "value": 110
                   }
                 ]
               },
@@ -2249,7 +2267,7 @@ data:
               {
                 "matcher": {
                   "id": "byRegexp",
-                  "options": "Lúc train|Tin mới"
+                  "options": "^(Lúc\\ train|Tin\\ mới)$"
                 },
                 "properties": [
                   {
@@ -2278,16 +2296,8 @@ data:
                       "mode": "absolute",
                       "steps": [
                         {
-                          "color": "red",
-                          "value": null
-                        },
-                        {
-                          "color": "yellow",
-                          "value": -0.2
-                        },
-                        {
                           "color": "green",
-                          "value": -0.1
+                          "value": null
                         },
                         {
                           "color": "yellow",
@@ -2320,16 +2330,16 @@ data:
         },
         {
           "type": "table",
-          "title": "Đặc điểm nhóm: nhóm phổ biến nhất",
-          "description": "Với từng đặc điểm nhóm: nhóm phổ biến nhất lúc train, tỷ lệ của nhóm đó lúc train và ở tin mới; thay đổi tính bằng điểm %. Chỉ để chẩn đoán.",
+          "title": "Đặc điểm nhóm: tỷ lệ tin của nhóm phổ biến nhất",
+          "description": "Với từng đặc điểm nhóm: nhóm phổ biến nhất trong các tin model đã học, và bao nhiêu % số tin thuộc nhóm đó — lúc train và ở tin mới. Ví dụ: 8% tin lúc train ở phường Bình Trưng, 9% tin mới ở đó, nên xu hướng là Tăng. Chỉ để chẩn đoán.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
           "gridPos": {
-            "x": 11,
-            "y": 24,
-            "w": 13,
+            "x": 0,
+            "y": 30,
+            "w": 24,
             "h": 7
           },
           "targets": [
@@ -2358,7 +2368,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (feature) (housing_drift_feature_shift{summary=\"top_share\"})",
+              "expr": "label_replace(max by (feature) (housing_drift_feature_shift{summary=\"top_share\"}) > 0.005, \"huong\", \"Tăng\", \"\", \"\") or label_replace(-(max by (feature) (housing_drift_feature_shift{summary=\"top_share\"})) > 0.005, \"huong\", \"Giảm\", \"\", \"\") or label_replace(abs(max by (feature) (housing_drift_feature_shift{summary=\"top_share\"})) <= 0.005, \"huong\", \"Không đổi\", \"\", \"\")",
               "refId": "C",
               "instant": true,
               "format": "table"
@@ -2379,13 +2389,15 @@ data:
                   "Time": true,
                   "Time 1": true,
                   "Time 2": true,
-                  "Time 3": true
+                  "Time 3": true,
+                  "Value #C": true
                 },
                 "renameByName": {
                   "feature": "Đặc điểm",
                   "category": "Nhóm",
-                  "Value #A": "Lúc train",
-                  "Value #B": "Tin mới",
+                  "Value #A": "% tin lúc train",
+                  "Value #B": "% tin mới",
+                  "huong": "Xu hướng",
                   "Value #C": "Thay đổi"
                 },
                 "indexByName": {
@@ -2393,7 +2405,8 @@ data:
                   "category": 1,
                   "Value #A": 2,
                   "Value #B": 3,
-                  "Value #C": 4
+                  "huong": 4,
+                  "Value #C": 5
                 }
               }
             }
@@ -2401,7 +2414,8 @@ data:
           "fieldConfig": {
             "defaults": {
               "custom": {
-                "align": "auto"
+                "align": "auto",
+                "minWidth": 50
               },
               "noValue": "Chưa có dữ liệu"
             },
@@ -2414,7 +2428,7 @@ data:
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 95
+                    "value": 160
                   }
                 ]
               },
@@ -2426,43 +2440,43 @@ data:
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 130
+                    "value": 180
                   }
                 ]
               },
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Lúc train"
+                  "options": "% tin lúc train"
                 },
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 85
+                    "value": 140
                   }
                 ]
               },
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Tin mới"
+                  "options": "% tin mới"
                 },
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 75
+                    "value": 120
                   }
                 ]
               },
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Thay đổi"
+                  "options": "Xu hướng"
                 },
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 85
+                    "value": 120
                   }
                 ]
               },
@@ -2503,7 +2517,7 @@ data:
               {
                 "matcher": {
                   "id": "byRegexp",
-                  "options": "Lúc train|Tin mới"
+                  "options": "^(%\\ tin\\ lúc\\ train|%\\ tin\\ mới)$"
                 },
                 "properties": [
                   {
@@ -2536,16 +2550,8 @@ data:
                       "mode": "absolute",
                       "steps": [
                         {
-                          "color": "red",
-                          "value": null
-                        },
-                        {
-                          "color": "yellow",
-                          "value": -0.2
-                        },
-                        {
                           "color": "green",
-                          "value": -0.1
+                          "value": null
                         },
                         {
                           "color": "yellow",

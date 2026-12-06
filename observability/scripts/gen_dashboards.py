@@ -15,6 +15,7 @@ metric nên Prometheus không lưu thêm gì.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -87,12 +88,15 @@ TEXT = {
                         "The two tiles on the right show whether the middle price went up or down, and by how much; "
                         "**No change 0.0%** means it is the same as at training time."),
         "drift.num_title": "Numeric features: middle value",
-        "drift.num_desc": ("Median of each numeric feature at training time vs in new listings, with the relative "
-                           "change. Diagnostic only, it does not decide drift. Latitude/longitude are left out."),
-        "drift.cat_title": "Group features: most common group",
-        "drift.cat_desc": ("For each group feature, the most common group at training time and its share then vs "
-                           "in new listings; the change is in percentage points. Diagnostic only."),
+        "drift.num_desc": ("Middle value (median) of each numeric feature in the listings the model was trained on vs in new listings. "
+                           "Trend says whether it went up or down; Change is by how many percent. Diagnostic only, it "
+                           "does not decide drift. Latitude/longitude are left out."),
+        "drift.cat_title": "Group features: share of the most common group",
+        "drift.cat_desc": ("For each group feature: the most common group in the listings the model was trained on, and what "
+                           "percentage of listings belong to it — then and in new listings. Example: 8% of training "
+                           "listings were in ward Bình Trưng, 9% of new listings are, so the trend is Up. Diagnostic only."),
         "col.feature": "Feature", "col.group": "Group", "col.train": "Training", "col.new": "New",
+        "col.share_train": "% at training", "col.share_new": "% new", "col.trend": "Trend",
         "col.change_pct": "Change",
         "drift.per_feature": "PSI per feature (diagnostic)",
         "drift.per_feature_desc": ("Diagnostic only, it does not trigger retraining. Explains which inputs moved when the decision PSI rises. Categorical "
@@ -152,12 +156,15 @@ TEXT = {
                         "Hai ô bên phải cho biết giá ở giữa đang tăng hay giảm, và bao nhiêu phần trăm; "
                         "**Không đổi 0,0%** là bằng đúng lúc train."),
         "drift.num_title": "Đặc điểm số: giá trị giữa",
-        "drift.num_desc": ("Trung vị của từng đặc điểm số lúc train và ở tin mới, kèm % thay đổi. Chỉ để chẩn "
+        "drift.num_desc": ("Giá trị ở giữa (trung vị) của từng đặc điểm số trong các tin model đã học và trong tin mới. "
+                           "Xu hướng cho biết tăng hay giảm; Thay đổi là tăng/giảm bao nhiêu phần trăm. Chỉ để chẩn "
                            "đoán, không quyết định drift. Vĩ độ/kinh độ không đưa vào."),
-        "drift.cat_title": "Đặc điểm nhóm: nhóm phổ biến nhất",
-        "drift.cat_desc": ("Với từng đặc điểm nhóm: nhóm phổ biến nhất lúc train, tỷ lệ của nhóm đó lúc train và ở "
-                           "tin mới; thay đổi tính bằng điểm %. Chỉ để chẩn đoán."),
+        "drift.cat_title": "Đặc điểm nhóm: tỷ lệ tin của nhóm phổ biến nhất",
+        "drift.cat_desc": ("Với từng đặc điểm nhóm: nhóm phổ biến nhất trong các tin model đã học, và bao nhiêu % số tin thuộc "
+                           "nhóm đó — lúc train và ở tin mới. Ví dụ: 8% tin lúc train ở phường Bình Trưng, 9% tin mới ở "
+                           "đó, nên xu hướng là Tăng. Chỉ để chẩn đoán."),
         "col.feature": "Đặc điểm", "col.group": "Nhóm", "col.train": "Lúc train", "col.new": "Tin mới",
+        "col.share_train": "% tin lúc train", "col.share_new": "% tin mới", "col.trend": "Xu hướng",
         "col.change_pct": "Thay đổi",
         "drift.per_feature": "PSI theo từng feature (chẩn đoán)",
         "drift.per_feature_desc": ("Chỉ để chẩn đoán, không kích hoạt train lại. Cho biết đầu vào nào dịch chuyển khi PSI quyết định tăng. Feature dạng "
@@ -198,43 +205,53 @@ SHIFT_CELL = {"id": "custom.cellOptions", "value": {"type": "color-text"}}
 
 
 def shift_table(lang: str, *, numeric: bool, x: int, y: int, w: int, h: int) -> dict:
-    """Bảng lệch theo đơn vị: 3 truy vấn tức thời (lúc train, tin mới, thay đổi) gộp theo nhãn."""
+    """Bảng lệch theo đơn vị: lúc train, tin mới, xu hướng (Tăng/Giảm/Không đổi) [, mức thay đổi].
+
+    Ba truy vấn tức thời nối theo cột feature (joinByField). Chỉ A giữ nhãn `category`, nếu không
+    bảng lặp cột nhóm. C gắn nhãn `huong` bằng label_replace và trả trị tuyệt đối của thay đổi,
+    giống hai ô "thay đổi" phía trên. Bảng nhóm không hiện số điểm % (dễ nhầm với %): nhìn
+    "8% → 9%" kèm "Tăng" là đủ.
+    """
     t = TEXT[lang]
     summary = "median" if numeric else "top_share"
     keep = 'feature!~"lat|lng"' if numeric else ""
     sel = ",".join(filter(None, [f'summary="{summary}"', keep]))
-    # Chỉ truy vấn A giữ nhãn `category` (nhóm phổ biến nhất); B, C gộp theo feature, nếu
-    # không bảng sẽ lặp cột nhóm. Ba bảng kết quả nối theo cột feature (joinByField).
     by_a = "feature" if numeric else "feature, category"
+    shift = f"max by (feature) (housing_drift_feature_shift{{{sel}}})"
+    flat = 0.005   # dưới 0,5% (số) hoặc 0,5 điểm % (nhóm) coi là không đổi
+    trend = (f'label_replace({shift} > {flat}, "huong", "{t["drift.up"]}", "", "")'
+             f' or label_replace(-({shift}) > {flat}, "huong", "{t["drift.down"]}", "", "")'
+             f' or label_replace(abs({shift}) <= {flat}, "huong", "{t["drift.flat"]}", "", "")')
     targets = [
         _instant_table(f'max by ({by_a}) (housing_drift_feature_value{{{sel},window="reference"}})', "A"),
         _instant_table(f'max by (feature) (housing_drift_feature_value{{{sel},window="current"}})', "B"),
-        _instant_table(f"max by (feature) (housing_drift_feature_shift{{{sel}}})", "C"),
+        _instant_table(trend, "C"),
     ]
     names = FEATURE_UNIT_NAMES[lang] if numeric else {k: v for k, v in FEATURE_NAMES[lang].items()
                                                       if k in ("phuong_group", "du_an_group", "chu_dau_tu", "phap_ly")}
-    rename = {"feature": t["col.feature"], "category": t["col.group"], "Value #A": t["col.train"],
-              "Value #B": t["col.new"], "Value #C": t["col.change_pct"]}
+    col_a, col_b = (t["col.train"], t["col.new"]) if numeric else (t["col.share_train"], t["col.share_new"])
+    rename = {"feature": t["col.feature"], "category": t["col.group"], "Value #A": col_a, "Value #B": col_b,
+              "huong": t["col.trend"], "Value #C": t["col.change_pct"]}
+    exclude = {"Time": True, "Time 1": True, "Time 2": True, "Time 3": True}
+    if not numeric:
+        exclude["Value #C"] = True
     value_props = ([{"id": "unit", "value": "none"}] if numeric
                    else [{"id": "unit", "value": "percentunit"}, {"id": "decimals", "value": 1}])
-    # Bề rộng cột cố định (cột cuối tự giãn): mặc định ~150 px/cột làm các cột số canh phải lọt
-    # ra ngoài phần nhìn thấy của bảng trên màn 1280 px.
-    widths = ({t["col.feature"]: 130, t["col.train"]: 85, t["col.new"]: 80, t["col.change_pct"]: 85} if numeric else
-              {t["col.feature"]: 95, t["col.group"]: 130, t["col.train"]: 85, t["col.new"]: 75, t["col.change_pct"]: 85})
+    # Bề rộng cột cố định: mặc định ~150 px/cột làm cột số canh phải lọt khỏi bảng ở 1280 px.
+    widths = ({t["col.feature"]: 160, col_a: 110, col_b: 110, t["col.trend"]: 120, t["col.change_pct"]: 110}
+              if numeric else
+              {t["col.feature"]: 160, t["col.group"]: 180, col_a: 140, col_b: 120, t["col.trend"]: 120})
     overrides = [
         {"matcher": {"id": "byName", "options": col}, "properties": [{"id": "custom.width", "value": px}]}
         for col, px in widths.items()
     ] + [
         {"matcher": {"id": "byName", "options": t["col.feature"]},
          "properties": [{"id": "mappings", "value": [_name_mapping(names)]}]},
-        {"matcher": {"id": "byRegexp", "options": f'{t["col.train"]}|{t["col.new"]}'},
+        {"matcher": {"id": "byRegexp", "options": f"^({re.escape(col_a)}|{re.escape(col_b)})$"},
          "properties": value_props},
-        {"matcher": {"id": "byName", "options": rename["Value #C"]},
+        {"matcher": {"id": "byName", "options": t["col.change_pct"]},
          "properties": [{"id": "unit", "value": "percentunit"}, {"id": "decimals", "value": 1},
-                        {"id": "thresholds", "value": {"mode": "absolute", "steps": [
-                            {"color": "red", "value": None}, {"color": "yellow", "value": -0.20},
-                            {"color": "green", "value": -0.10}, {"color": "yellow", "value": 0.10},
-                            {"color": "red", "value": 0.20}]}},
+                        {"id": "thresholds", "value": {"mode": "absolute", "steps": _steps(0.10, 0.20)}},
                         SHIFT_CELL]},
     ]
     return {
@@ -244,12 +261,11 @@ def shift_table(lang: str, *, numeric: bool, x: int, y: int, w: int, h: int) -> 
         "targets": targets,
         "transformations": [
             {"id": "joinByField", "options": {"byField": "feature", "mode": "outer"}},
-            {"id": "organize", "options": {"excludeByName": {"Time": True, "Time 1": True, "Time 2": True,
-                                                             "Time 3": True}, "renameByName": rename,
+            {"id": "organize", "options": {"excludeByName": exclude, "renameByName": rename,
                                            "indexByName": {"feature": 0, "category": 1, "Value #A": 2,
-                                                           "Value #B": 3, "Value #C": 4}}},
+                                                           "Value #B": 3, "huong": 4, "Value #C": 5}}},
         ],
-        "fieldConfig": {"defaults": {"custom": {"align": "auto"}}, "overrides": overrides},
+        "fieldConfig": {"defaults": {"custom": {"align": "auto", "minWidth": 50}}, "overrides": overrides},
         "options": {"showHeader": True, "cellHeight": "sm", "footer": {"show": False}},
     }
 
@@ -512,8 +528,9 @@ def drift_dashboard(lang: str) -> dict:
             "targets": [target("max by (feature) (housing_drift_feature_psi)", "{{feature}}")],
         },
         # Hàng cuối: lệch theo đơn vị của từng feature (chẩn đoán), để hiểu PSI theo feature.
-        shift_table(lang, numeric=True, x=0, y=24, w=11, h=7),
-        shift_table(lang, numeric=False, x=11, y=24, w=13, h=7),
+        # Mỗi bảng một hàng, chiếm hết bề ngang: đặt cạnh nhau thì tiêu đề cột tiếng Việt bị cắt ở 1280 px.
+        shift_table(lang, numeric=True, x=0, y=24, w=24, h=6),
+        shift_table(lang, numeric=False, x=0, y=30, w=24, h=7),
     ]
     return dashboard("drift", lang, panels, ["housing", "mlops", "T11", "drift"], "1m", "now-7d",
                      [ds_variable(lang)])
