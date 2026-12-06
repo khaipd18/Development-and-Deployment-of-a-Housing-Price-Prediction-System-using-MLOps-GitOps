@@ -41,88 +41,79 @@ def stat(title, expr, gx, gy, gw, gh, unit=None, mappings=None, steps=None, text
     }
 
 
+# Quy tắc drift (schema 2, PR #92 repo chính): drift khi PSI decile của GIÁ THẬT hoặc
+# của GIÁ DỰ ĐOÁN (model đang serve) >= 0,10. PSI từng feature chỉ để chẩn đoán.
+# Dải vàng 0,07 là dải theo dõi Ân chốt, không kích hoạt CT.
+WATCH, GATE, FEATURE_PSI = 0.07, 0.10, 0.20
+
+GATE_STEPS = [{"color": "green", "value": None},
+              {"color": "yellow", "value": WATCH},
+              {"color": "red", "value": GATE}]
+
 panels = [
     stat(
-        "Trạng thái drift", "max(housing_drift_detected)", 0, 0, 6, 5,
+        "Drift status", "max(housing_drift_detected)", 0, 0, 5, 5,
         mappings=[{"type": "value", "options": {
-            "0": {"text": "Không drift", "color": "green", "index": 0},
-            "1": {"text": "CÓ DRIFT", "color": "red", "index": 1}}}],
+            "0": {"text": "No drift", "color": "green", "index": 0},
+            "1": {"text": "DRIFT", "color": "red", "index": 1}}}],
         steps=[{"color": "green", "value": None}, {"color": "red", "value": 1}],
     ),
     stat(
-        "Đo gần nhất cách đây",
+        "Last check",
         "time() - max(housing_drift_last_detection_timestamp_seconds)",
-        6, 0, 6, 5, unit="s",
+        5, 0, 5, 5, unit="s",
         steps=[{"color": "green", "value": None},
                {"color": "yellow", "value": 2592000},   # 30 ngày
                {"color": "red", "value": 3888000}],     # 45 ngày
         text_size=28,
     ),
+    stat("PSI — actual price", "max(housing_target_drift_psi)", 10, 0, 5, 5, steps=GATE_STEPS),
+    stat("PSI — predicted price", "max(housing_prediction_drift_psi)", 15, 0, 5, 5, steps=GATE_STEPS),
     stat(
-        "Feature bị drift",
-        "max(housing_drift_features_drifted)", 12, 0, 6, 5,
+        "Features over 0.2 (diagnostic)",
+        "max(housing_drift_features_drifted)", 20, 0, 4, 5, text_size=28,
         steps=[{"color": "green", "value": None}, {"color": "orange", "value": 1}],
-    ),
-    stat(
-        "PSI target (gia_ty)",
-        "max(housing_target_drift_psi)", 18, 0, 6, 5,
-        steps=[{"color": "green", "value": None},
-               {"color": "yellow", "value": 0.1},
-               {"color": "red", "value": 0.2}],
     ),
     {
         "type": "timeseries",
-        "title": "PSI của target gia_ty — vàng 0,10 theo dõi · đỏ 0,20 kích hoạt CT",
-        "description": ("Ngưỡng CT là PSI >= 0,20 (chốt 19/10/2026). Dải 0,10-0,20 chỉ để "
-                        "theo dõi, KHÔNG kích hoạt CT. Đo trên dữ liệu thật: giá tăng 20% "
-                        "-> PSI 0,0755; 35% -> 0,1878; 50% -> 0,3540, tức thị trường phải "
-                        "dịch ~35-40% mới chạm ngưỡng — lý do có dải cảnh báo sớm."),
-        "datasource": DS, "gridPos": {"x": 0, "y": 5, "w": 12, "h": 9},
+        "title": "Drift decision — PSI of actual vs predicted price (CT trigger 0.10)",
+        "description": ("Drift when the decile PSI of the actual price OR of the price "
+                        "predicted by the serving model reaches 0.10, comparing new listings "
+                        "with the model's training rows. Yellow 0.07 is a watch band only. "
+                        "With decile bins, 0.10 corresponds to a uniform price shift of "
+                        "roughly +20% / -15%."),
+        "datasource": DS, "gridPos": {"x": 0, "y": 5, "w": 14, "h": 9},
         "fieldConfig": {"defaults": {
             "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 10,
-                       "showPoints": "auto", "spanNulls": True},
-            "min": 0,
-            "thresholds": {"mode": "absolute", "steps": [
-                {"color": "green", "value": None},
-                {"color": "yellow", "value": 0.1},
-                {"color": "red", "value": 0.2}]},
-            "custom.thresholdsStyle": {"mode": "line"},
+                       "showPoints": "auto", "spanNulls": True,
+                       "thresholdsStyle": {"mode": "line+area"}},
+            "min": 0, "decimals": 3,
+            "thresholds": {"mode": "absolute", "steps": GATE_STEPS},
         }, "overrides": []},
         "options": {"legend": {"displayMode": "list", "placement": "bottom"},
-                    "tooltip": {"mode": "single"}},
-        "targets": [target("max(housing_target_drift_psi)", "PSI gia_ty")],
+                    "tooltip": {"mode": "multi"}},
+        "targets": [
+            target("max(housing_target_drift_psi)", "Actual price"),
+            dict(target("max(housing_prediction_drift_psi)", "Predicted price"), refId="B"),
+        ],
     },
     {
         "type": "bargauge",
-        "title": "PSI theo từng feature (ngưỡng 0,2)",
-        "datasource": DS, "gridPos": {"x": 12, "y": 5, "w": 12, "h": 9},
+        "title": "PSI per feature (diagnostic only, not a CT trigger)",
+        "description": ("Explains which inputs moved when the decision PSI rises. "
+                        "Categorical features keep their top 20 categories."),
+        "datasource": DS, "gridPos": {"x": 14, "y": 5, "w": 10, "h": 9},
         "fieldConfig": {"defaults": {
-            "min": 0, "decimals": 4,
+            "min": 0, "decimals": 3,
             "thresholds": {"mode": "absolute", "steps": [
                 {"color": "green", "value": None},
                 {"color": "yellow", "value": 0.1},
-                {"color": "red", "value": 0.2}]},
+                {"color": "orange", "value": FEATURE_PSI}]},
         }, "overrides": []},
         "options": {"displayMode": "gradient", "orientation": "horizontal",
                     "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
                     "showUnfilled": True},
         "targets": [target("max by (feature) (housing_drift_feature_psi)", "{{feature}}")],
-    },
-    {
-        "type": "timeseries",
-        "title": "Tỷ lệ feature bị drift (ngưỡng dataset drift = 0,3)",
-        "datasource": DS, "gridPos": {"x": 0, "y": 14, "w": 24, "h": 7},
-        "fieldConfig": {"defaults": {
-            "unit": "percentunit", "min": 0, "max": 1,
-            "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 10,
-                       "spanNulls": True},
-            "thresholds": {"mode": "absolute", "steps": [
-                {"color": "green", "value": None}, {"color": "red", "value": 0.3}]},
-            "custom.thresholdsStyle": {"mode": "line"},
-        }, "overrides": []},
-        "options": {"legend": {"displayMode": "list", "placement": "bottom"},
-                    "tooltip": {"mode": "single"}},
-        "targets": [target("max(housing_drifted_features_ratio)", "tỷ lệ feature drift")],
     },
 ]
 
@@ -132,12 +123,12 @@ dashboard = {
     "tags": ["housing", "mlops", "T11", "drift"],
     "timezone": "browser",
     "schemaVersion": 39,
-    "version": 1,
+    "version": 2,
     "refresh": "1m",
     "time": {"from": "now-7d", "to": "now"},
     "templating": {"list": [{
         "name": "DS_PROMETHEUS", "type": "datasource", "query": "prometheus",
-        "current": {}, "hide": 0, "label": "Datasource",
+        "current": {}, "hide": 0, "label": "Data source",
     }]},
     "panels": panels,
 }
