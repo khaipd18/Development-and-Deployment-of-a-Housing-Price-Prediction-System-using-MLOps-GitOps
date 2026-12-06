@@ -1,0 +1,350 @@
+"""Sinh hai dashboard Grafana (API, Data Drift), mỗi cái hai ngôn ngữ EN/VI.
+
+Chạy từ gốc repo:  python3 observability/scripts/gen_dashboards.py
+Ghi đè observability/grafana-dashboard-housing-{api,drift}.yaml. ĐỪNG sửa tay hai file đó:
+CI sinh lại và báo lỗi nếu khác.
+
+Grafana không có nút đổi ngôn ngữ cho nội dung dashboard (tiêu đề, mô tả là chữ cố
+định trong JSON). Vì vậy mỗi dashboard có hai bản cùng cấu trúc, cùng query, chỉ khác
+chữ; góc trên có link nhảy sang bản kia, giữ nguyên khoảng thời gian và biến. Hai bản
+nằm chung một ConfigMap (hai khoá), sidecar nạp mỗi khoá thành một dashboard.
+
+Chi phí: dashboard chỉ là JSON, query chỉ chạy khi có người mở; hai bản dùng cùng
+metric nên Prometheus không lưu thêm gì.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DS = {"type": "prometheus", "uid": "${DS_PROMETHEUS}"}
+LANGS = ("en", "vi")
+OTHER = {"en": "vi", "vi": "en"}
+
+# Quy tắc drift (schema 2, PR #92 repo chính): drift khi PSI decile của GIÁ THẬT hoặc
+# của GIÁ DỰ ĐOÁN (model đang serve) >= 0,10. PSI từng feature chỉ để chẩn đoán.
+# Dải vàng 0,07 là dải theo dõi Ân chốt, không kích hoạt CT.
+WATCH, GATE, FEATURE_PSI = 0.07, 0.10, 0.20
+
+TEXT = {
+    "en": {
+        "switch": "Tiếng Việt",
+        "switch_tip": "Xem bản tiếng Việt của dashboard này",
+        "data_source": "Data source",
+        "environment": "Environment",
+        # API
+        "api.title": "Housing MLOps — API & Resources",
+        "api.latency": "/predict latency — p50 / p95 / p99",
+        "api.latency_desc": ("Latency percentiles of the prediction endpoint itself. The histogram has "
+                             "no status label, so failed requests are included."),
+        "api.rate": "Request rate by endpoint",
+        "api.rate_desc": "Traffic per endpoint, to see where load comes from when latency rises.",
+        "api.errors": "5xx error ratio",
+        "api.errors_desc": ("Reuses the recording rule housing:api_error_ratio5m, the same definition "
+                            "the alert and the canary analysis use."),
+        "api.status": "Responses by status code",
+        "api.status_desc": ("Full status codes (should_group_status_codes=False), so 503 (model missing) "
+                            "is separated from 422 (invalid input)."),
+        "api.cpu": "CPU by pod",
+        "api.cpu_desc": "From cAdvisor. Rising latency with CPU at its limit is the signal for the HPA to scale out.",
+        "api.mem": "Memory by pod",
+        "api.mem_desc": ("Working set. The XGBoost model is loaded in-process, so the API uses more "
+                         "memory than the web pod."),
+        # Drift
+        "drift.title": "Housing MLOps — Data Drift",
+        "drift.status": "Drift status",
+        "drift.no": "No drift",
+        "drift.yes": "DRIFT",
+        "drift.last": "Last check",
+        "drift.actual": "PSI — actual price",
+        "drift.predicted": "PSI — predicted price",
+        "drift.features": "Features PSI ≥ 0.2",
+        "drift.features_desc": "Diagnostic only: number of input features whose PSI reaches 0.2. Does not trigger CT.",
+        "drift.decision": "Drift decision — PSI of actual vs predicted price (CT trigger 0.10)",
+        "drift.decision_desc": ("Drift when the decile PSI of the actual price OR of the price predicted by "
+                                "the serving model reaches 0.10, comparing new listings with the model's "
+                                "training rows. Yellow 0.07 is a watch band only. With decile bins, 0.10 "
+                                "corresponds to a uniform price shift of roughly +20% / -15%."),
+        "drift.legend_actual": "Actual price",
+        "drift.legend_predicted": "Predicted price",
+        "drift.per_feature": "PSI per feature (diagnostic only, not a CT trigger)",
+        "drift.per_feature_desc": ("Explains which inputs moved when the decision PSI rises. Categorical "
+                                   "features keep their top 20 categories."),
+    },
+    "vi": {
+        "switch": "English",
+        "switch_tip": "View the English version of this dashboard",
+        "data_source": "Nguồn dữ liệu",
+        "environment": "Môi trường",
+        "api.title": "Housing MLOps — API và tài nguyên",
+        "api.latency": "Độ trễ /predict — p50 / p95 / p99",
+        "api.latency_desc": ("Phân vị độ trễ của chính endpoint dự đoán. Histogram không có nhãn status "
+                             "nên số này gộp cả request lỗi."),
+        "api.rate": "Số request theo endpoint",
+        "api.rate_desc": "Lưu lượng từng endpoint, để biết tải đến từ đâu khi độ trễ tăng.",
+        "api.errors": "Tỷ lệ lỗi 5xx",
+        "api.errors_desc": ("Dùng lại recording rule housing:api_error_ratio5m, cùng định nghĩa với alert "
+                            "và với phân tích canary."),
+        "api.status": "Phân bố mã trạng thái",
+        "api.status_desc": ("Mã đầy đủ nhờ should_group_status_codes=False, nên tách được 503 (thiếu model) "
+                            "với 422 (sai đầu vào)."),
+        "api.cpu": "CPU theo pod",
+        "api.cpu_desc": "Từ cAdvisor. Độ trễ tăng mà CPU chạm trần là dấu hiệu để HPA tăng số pod.",
+        "api.mem": "Bộ nhớ theo pod",
+        "api.mem_desc": "Working set. Model XGBoost nạp trong tiến trình nên API tốn bộ nhớ hơn pod web.",
+        "drift.title": "Housing MLOps — Drift dữ liệu",
+        "drift.status": "Trạng thái drift",
+        "drift.no": "Không drift",
+        "drift.yes": "CÓ DRIFT",
+        "drift.last": "Lần đo gần nhất",
+        "drift.actual": "PSI — giá thật",
+        "drift.predicted": "PSI — giá dự đoán",
+        "drift.features": "Feature PSI ≥ 0,2",
+        "drift.features_desc": "Chỉ để chẩn đoán: số feature đầu vào có PSI từ 0,2 trở lên. Không kích hoạt CT.",
+        "drift.decision": "Quyết định drift — PSI giá thật và giá dự đoán (kích hoạt CT ở 0,10)",
+        "drift.decision_desc": ("Drift khi PSI decile của giá thật HOẶC của giá do model đang serve dự đoán "
+                                "đạt 0,10, so tin mới với các dòng model đã học. Dải vàng 0,07 chỉ để theo "
+                                "dõi. Với bin decile, 0,10 tương ứng giá dịch đều khoảng +20% / -15%."),
+        "drift.legend_actual": "Giá thật",
+        "drift.legend_predicted": "Giá dự đoán",
+        "drift.per_feature": "PSI theo từng feature (chỉ chẩn đoán, không kích hoạt CT)",
+        "drift.per_feature_desc": ("Cho biết đầu vào nào dịch chuyển khi PSI quyết định tăng. Feature dạng "
+                                   "nhóm giữ 20 nhóm lớn nhất."),
+    },
+}
+
+UID = {"api": "housing-mlops-api", "drift": "housing-mlops-drift"}
+
+
+def uid(kind: str, lang: str) -> str:
+    return UID[kind] if lang == "en" else f"{UID[kind]}-vi"
+
+
+def switch_link(kind: str, lang: str) -> dict:
+    text = TEXT[lang]
+    return {
+        "title": text["switch"], "tooltip": text["switch_tip"], "type": "link",
+        "url": f"/d/{uid(kind, OTHER[lang])}", "icon": "external link",
+        "keepTime": True, "includeVars": True, "targetBlank": False, "asDropdown": False, "tags": [],
+    }
+
+
+def ds_variable(lang: str) -> dict:
+    return {"name": "DS_PROMETHEUS", "type": "datasource", "query": "prometheus",
+            "current": {}, "hide": 0, "label": TEXT[lang]["data_source"]}
+
+
+def dashboard(kind: str, lang: str, panels: list, tags: list, refresh: str, time_from: str,
+              variables: list) -> dict:
+    return {
+        "uid": uid(kind, lang),
+        "title": TEXT[lang][f"{kind}.title"],
+        "tags": tags + [lang],
+        "timezone": "browser",
+        "schemaVersion": 39,
+        "version": 2,
+        "refresh": refresh,
+        "time": {"from": time_from, "to": "now"},
+        "links": [switch_link(kind, lang)],
+        "templating": {"list": variables},
+        "panels": panels,
+    }
+
+
+# ----------------------------------------------------------------------------- API
+def api_target(expr: str, legend: str, ref: str) -> dict:
+    return {"expr": expr, "legendFormat": legend, "refId": ref, "datasource": DS}
+
+
+def api_panel(pid, title, desc, x, y, h, targets, unit, red=None) -> dict:
+    steps = [{"color": "green", "value": None}]
+    if red is not None:
+        steps.append({"color": "red", "value": red})
+    return {
+        "id": pid, "title": title, "type": "timeseries",
+        "gridPos": {"h": h, "w": 12, "x": x, "y": y},
+        "description": desc, "datasource": DS, "targets": targets,
+        "fieldConfig": {"defaults": {
+            "unit": unit,
+            "custom": {"lineWidth": 2, "fillOpacity": 8, "showPoints": "never"},
+            "thresholds": {"mode": "absolute", "steps": steps},
+        }, "overrides": []},
+        "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"]},
+                    "tooltip": {"mode": "multi", "sort": "desc"}},
+    }
+
+
+def api_dashboard(lang: str) -> dict:
+    t = TEXT[lang]
+    sel = 'job="housing-api",namespace=~"$namespace"'
+    latency = ('histogram_quantile({q}, sum by (le) (rate(http_request_duration_seconds_bucket'
+               '{{' + sel + ',handler="/predict"}}[5m])))')
+    pods = 'namespace=~"$namespace",container!="",pod=~"housing-.*"'
+    panels = [
+        api_panel(1, t["api.latency"], t["api.latency_desc"], 0, 0, 9, [
+            api_target(latency.format(q="0.50"), "p50", "A"),
+            api_target(latency.format(q="0.95"), "p95", "B"),
+            api_target(latency.format(q="0.99"), "p99", "C"),
+        ], "s", red=1),
+        api_panel(2, t["api.rate"], t["api.rate_desc"], 12, 0, 9, [
+            api_target(f"sum by (handler) (rate(http_requests_total{{{sel}}}[5m]))", "{{handler}}", "A"),
+        ], "reqps"),
+        api_panel(3, t["api.errors"], t["api.errors_desc"], 0, 9, 8, [
+            api_target('housing:api_error_ratio5m{namespace=~"$namespace"}', "{{namespace}}", "A"),
+        ], "percentunit", red=0.05),
+        api_panel(4, t["api.status"], t["api.status_desc"], 12, 9, 8, [
+            api_target(f"sum by (status) (rate(http_requests_total{{{sel}}}[5m]))", "{{status}}", "A"),
+        ], "reqps"),
+        api_panel(5, t["api.cpu"], t["api.cpu_desc"], 0, 17, 8, [
+            api_target(f"sum by (pod) (rate(container_cpu_usage_seconds_total{{{pods}}}[5m]))", "{{pod}}", "A"),
+        ], "short"),
+        api_panel(6, t["api.mem"], t["api.mem_desc"], 12, 17, 8, [
+            api_target(f"sum by (pod) (container_memory_working_set_bytes{{{pods}}})", "{{pod}}", "A"),
+        ], "bytes"),
+    ]
+    namespace = {
+        "name": "namespace", "type": "query", "datasource": DS,
+        "query": 'label_values(http_requests_total{job="housing-api"}, namespace)',
+        "includeAll": True, "multi": True, "current": {"text": "All", "value": "$__all"},
+        "refresh": 2, "label": t["environment"],
+    }
+    return dashboard("api", lang, panels, ["housing", "mlops", "T11"], "30s", "now-1h",
+                     [ds_variable(lang), namespace])
+
+
+# --------------------------------------------------------------------------- Drift
+def target(expr, legend=None, instant=False, ref="A"):
+    out = {"datasource": DS, "expr": expr, "refId": ref}
+    if legend:
+        out["legendFormat"] = legend
+    if instant:
+        out["instant"] = True
+    return out
+
+
+def stat(title, expr, gx, gy, gw, gh, unit=None, mappings=None, steps=None, text_size=36, description=None):
+    fc = {"unit": unit} if unit else {}
+    if mappings:
+        fc["mappings"] = mappings
+    fc["thresholds"] = {"mode": "absolute",
+                        "steps": steps or [{"color": "text", "value": None}]}
+    panel = {
+        "type": "stat", "title": title, "datasource": DS,
+        "gridPos": {"x": gx, "y": gy, "w": gw, "h": gh},
+        "fieldConfig": {"defaults": fc, "overrides": []},
+        "options": {
+            "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+            "colorMode": "background", "graphMode": "none",
+            "textMode": "auto", "text": {"valueSize": text_size},
+        },
+        "targets": [target(expr, instant=True)],
+    }
+    if description:
+        panel["description"] = description
+    return panel
+
+
+GATE_STEPS = [{"color": "green", "value": None},
+              {"color": "yellow", "value": WATCH},
+              {"color": "red", "value": GATE}]
+
+
+def drift_dashboard(lang: str) -> dict:
+    t = TEXT[lang]
+    panels = [
+        stat(t["drift.status"], "max(housing_drift_detected)", 0, 0, 5, 5,
+             mappings=[{"type": "value", "options": {
+                 "0": {"text": t["drift.no"], "color": "green", "index": 0},
+                 "1": {"text": t["drift.yes"], "color": "red", "index": 1}}}],
+             steps=[{"color": "green", "value": None}, {"color": "red", "value": 1}]),
+        stat(t["drift.last"], "time() - max(housing_drift_last_detection_timestamp_seconds)",
+             5, 0, 5, 5, unit="s", text_size=28,
+             steps=[{"color": "green", "value": None},
+                    {"color": "yellow", "value": 2592000},   # 30 ngày
+                    {"color": "red", "value": 3888000}]),    # 45 ngày
+        stat(t["drift.actual"], "max(housing_target_drift_psi)", 10, 0, 5, 5, steps=GATE_STEPS),
+        stat(t["drift.predicted"], "max(housing_prediction_drift_psi)", 15, 0, 5, 5, steps=GATE_STEPS),
+        stat(t["drift.features"], "max(housing_drift_features_drifted)", 20, 0, 4, 5, text_size=28,
+             description=t["drift.features_desc"],
+             steps=[{"color": "green", "value": None}, {"color": "orange", "value": 1}]),
+        {
+            "type": "timeseries", "title": t["drift.decision"], "description": t["drift.decision_desc"],
+            "datasource": DS, "gridPos": {"x": 0, "y": 5, "w": 14, "h": 9},
+            "fieldConfig": {"defaults": {
+                "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 10,
+                           "showPoints": "auto", "spanNulls": True,
+                           "thresholdsStyle": {"mode": "line+area"}},
+                "min": 0, "decimals": 3,
+                "thresholds": {"mode": "absolute", "steps": GATE_STEPS},
+            }, "overrides": []},
+            "options": {"legend": {"displayMode": "list", "placement": "bottom"},
+                        "tooltip": {"mode": "multi"}},
+            "targets": [
+                target("max(housing_target_drift_psi)", t["drift.legend_actual"]),
+                target("max(housing_prediction_drift_psi)", t["drift.legend_predicted"], ref="B"),
+            ],
+        },
+        {
+            "type": "bargauge", "title": t["drift.per_feature"], "description": t["drift.per_feature_desc"],
+            "datasource": DS, "gridPos": {"x": 14, "y": 5, "w": 10, "h": 9},
+            "fieldConfig": {"defaults": {
+                "min": 0, "decimals": 3,
+                "thresholds": {"mode": "absolute", "steps": [
+                    {"color": "green", "value": None},
+                    {"color": "yellow", "value": 0.1},
+                    {"color": "orange", "value": FEATURE_PSI}]},
+            }, "overrides": []},
+            "options": {"displayMode": "gradient", "orientation": "horizontal",
+                        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
+                        "showUnfilled": True},
+            "targets": [target("max by (feature) (housing_drift_feature_psi)", "{{feature}}")],
+        },
+    ]
+    return dashboard("drift", lang, panels, ["housing", "mlops", "T11", "drift"], "1m", "now-7d",
+                     [ds_variable(lang)])
+
+
+# ---------------------------------------------------------------------------- YAML
+HEADERS = {
+    "api": """# Dashboard Grafana cho API (T11), hai bản EN/VI. Sidecar của kube-prometheus-stack tự
+# nạp mọi ConfigMap mang nhãn grafana_dashboard="1", mỗi khoá data là một dashboard.
+#
+# PromQL dùng đúng nhãn do API phát ra, đã kiểm chứng bằng cách chạy API rồi đọc
+# /metrics chứ không đoán: handler, method, le cho histogram; thêm status cho counter.
+""",
+    "drift": """# Dashboard Grafana cho Data Drift (T11), hai bản EN/VI.
+#
+# Metric do DriftCollector trong API phát ra; nó chỉ ĐỌC drift/latest.json trên S3 chứ
+# không tự tính drift. Mọi pod đọc cùng một file nên giá trị là toàn cục — dùng max()
+# để gộp replica thay vì vẽ chồng nhiều đường giống hệt nhau.
+#
+# Tách khỏi dashboard API vì hai thứ trả lời hai câu khác nhau: dashboard kia hỏi
+# "dịch vụ có khoẻ không", dashboard này hỏi "dữ liệu còn giống lúc train không".
+""",
+}
+BUILDERS = {"api": api_dashboard, "drift": drift_dashboard}
+
+
+def render(kind: str) -> str:
+    out = [HEADERS[kind],
+           "# SINH BỞI observability/scripts/gen_dashboards.py — không sửa tay.\n",
+           "apiVersion: v1\nkind: ConfigMap\nmetadata:\n",
+           f"  name: grafana-dashboard-housing-{kind}\n  namespace: observability\n",
+           '  labels:\n    grafana_dashboard: "1"\ndata:\n']
+    for lang in LANGS:
+        key = f"housing-{kind}.json" if lang == "en" else f"housing-{kind}-vi.json"
+        body = json.dumps(BUILDERS[kind](lang), ensure_ascii=False, indent=2)
+        out.append(f"  {key}: |\n" + "\n".join("    " + line for line in body.splitlines()) + "\n")
+    return "".join(out)
+
+
+def main() -> None:
+    for kind in BUILDERS:
+        path = ROOT / "observability" / f"grafana-dashboard-housing-{kind}.yaml"
+        path.write_text(render(kind), encoding="utf-8")
+        print(f"wrote {path.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()
