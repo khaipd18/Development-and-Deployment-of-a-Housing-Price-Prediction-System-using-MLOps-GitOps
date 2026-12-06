@@ -59,8 +59,6 @@ TEXT = {
         "drift.last": "Last check",
         "drift.actual": "PSI — actual price",
         "drift.predicted": "PSI — predicted price",
-        "drift.features": "Features PSI ≥ 0.2",
-        "drift.features_desc": "Diagnostic only: number of input features whose PSI reaches 0.2. Does not trigger CT.",
         "drift.decision": "Drift decision — PSI of actual vs predicted price (CT trigger 0.10)",
         "drift.decision_desc": ("Drift when the decile PSI of the actual price OR of the price predicted by "
                                 "the serving model reaches 0.10, comparing new listings with the model's "
@@ -100,8 +98,6 @@ TEXT = {
         "drift.last": "Lần đo gần nhất",
         "drift.actual": "PSI — giá thật",
         "drift.predicted": "PSI — giá dự đoán",
-        "drift.features": "Feature PSI ≥ 0,2",
-        "drift.features_desc": "Chỉ để chẩn đoán: số feature đầu vào có PSI từ 0,2 trở lên. Không kích hoạt CT.",
         "drift.decision": "Quyết định drift — PSI giá thật và giá dự đoán (kích hoạt CT ở 0,10)",
         "drift.decision_desc": ("Drift khi PSI decile của giá thật HOẶC của giá do model đang serve dự đoán "
                                 "đạt 0,10, so tin mới với các dòng model đã học. Dải vàng 0,07 chỉ để theo "
@@ -258,21 +254,21 @@ GATE_STEPS = [{"color": "green", "value": None},
 def drift_dashboard(lang: str) -> dict:
     t = TEXT[lang]
     panels = [
-        stat(t["drift.status"], "max(housing_drift_detected)", 0, 0, 5, 5,
+        # Bốn ô = đúng các yếu tố của quyết định drift. Ô "số feature PSI ≥ 0,2" đã bỏ: theo
+        # quy tắc schema 2 nó không quyết định gì, lại hiện số cam cạnh "Không drift" gây hiểu
+        # nhầm; chẩn đoán theo feature đã có ở biểu đồ thanh bên dưới. Metric vẫn được API xuất.
+        stat(t["drift.status"], "max(housing_drift_detected)", 0, 0, 6, 5,
              mappings=[{"type": "value", "options": {
                  "0": {"text": t["drift.no"], "color": "green", "index": 0},
                  "1": {"text": t["drift.yes"], "color": "red", "index": 1}}}],
              steps=[{"color": "green", "value": None}, {"color": "red", "value": 1}]),
         stat(t["drift.last"], "time() - max(housing_drift_last_detection_timestamp_seconds)",
-             5, 0, 5, 5, unit="s", text_size=28,
+             6, 0, 6, 5, unit="s", text_size=28,
              steps=[{"color": "green", "value": None},
                     {"color": "yellow", "value": 2592000},   # 30 ngày
                     {"color": "red", "value": 3888000}]),    # 45 ngày
-        stat(t["drift.actual"], "max(housing_target_drift_psi)", 10, 0, 5, 5, steps=GATE_STEPS),
-        stat(t["drift.predicted"], "max(housing_prediction_drift_psi)", 15, 0, 5, 5, steps=GATE_STEPS),
-        stat(t["drift.features"], "max(housing_drift_features_drifted)", 20, 0, 4, 5, text_size=28,
-             description=t["drift.features_desc"],
-             steps=[{"color": "green", "value": None}, {"color": "orange", "value": 1}]),
+        stat(t["drift.actual"], "max(housing_target_drift_psi)", 12, 0, 6, 5, steps=GATE_STEPS),
+        stat(t["drift.predicted"], "max(housing_prediction_drift_psi)", 18, 0, 6, 5, steps=GATE_STEPS),
         {
             "type": "timeseries", "title": t["drift.decision"], "description": t["drift.decision_desc"],
             "datasource": DS, "gridPos": {"x": 0, "y": 5, "w": 14, "h": 9},
