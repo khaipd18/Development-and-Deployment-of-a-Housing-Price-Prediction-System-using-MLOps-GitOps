@@ -7,4 +7,4 @@ resources:
     cpu: 25m
     memory: 32Mi
 image:
-  tag: 1706accebcf6002f18dcdd5aea0565eb7e5319ed
+  tag: 1fa5348e9c78581cb6484c81edf25fb1f1d1cf91
