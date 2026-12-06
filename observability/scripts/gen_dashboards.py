@@ -94,14 +94,21 @@ TEXT = {
         "drift.cur_window": "New listings (from cutoff)",
         "drift.window_desc": "Posting dates and number of listings in each group that the drift check compares.",
         "drift.from": "From", "drift.to": "To", "drift.count": "Listings",
+        "dist.phuong_group": "Ward: top 5 wards by listings",
+        "dist.du_an_group": "Project: top 5 projects by listings",
+        "dist.chu_dau_tu": "Developer: top 5 developers by listings",
+        "dist.phap_ly": "Legal status: listings by type",
+        "dist.desc": ("Each group has two bars: what % of the training listings (before the cutoff) and what % of the "
+                      "new listings belong to it. Bars of similar length mean the mix did not change. Groups are the "
+                      "5 largest at training time; 'All others' is everything else. 'Khác' means the group could not "
+                      "be identified or was too small and merged during data cleaning. Diagnostic only."),
+        "dist.rest": "All others",
+        "dist.train": "% of training listings",
+        "dist.new": "% of new listings",
         "drift.num_title": "Numeric features: middle value",
         "drift.num_desc": ("Middle value (median) of each numeric feature in the listings the model was trained on vs in new listings. "
                            "Trend says whether it went up or down; Change is by how many percent. Diagnostic only, it "
                            "does not decide drift. Latitude/longitude are left out."),
-        "drift.cat_title": "Group features: share of the most common group",
-        "drift.cat_desc": ("For each group feature: the most common group in the listings the model was trained on, and what "
-                           "percentage of listings belong to it — then and in new listings. Example: 8% of training "
-                           "listings were in ward Bình Trưng, 9% of new listings are, so the trend is Up. Diagnostic only."),
         "col.feature": "Feature", "col.group": "Group", "col.train": "Training", "col.new": "New",
         "col.share_train": "% at training", "col.share_new": "% new", "col.trend": "Trend",
         "col.change_pct": "Change",
@@ -169,14 +176,21 @@ TEXT = {
         "drift.cur_window": "Tin mới (từ ngày cắt)",
         "drift.window_desc": "Khoảng ngày đăng và số tin của từng nhóm mà phép đo drift đem so với nhau.",
         "drift.from": "Từ ngày", "drift.to": "Đến ngày", "drift.count": "Số tin",
+        "dist.phuong_group": "Phường: 5 phường nhiều tin nhất",
+        "dist.du_an_group": "Dự án: 5 dự án nhiều tin nhất",
+        "dist.chu_dau_tu": "Chủ đầu tư: 5 chủ đầu tư nhiều tin nhất",
+        "dist.phap_ly": "Pháp lý: tin theo loại giấy tờ",
+        "dist.desc": ("Mỗi nhóm có hai cột: bao nhiêu % số tin lúc train (trước ngày cắt) và bao nhiêu % số tin mới "
+                      "thuộc nhóm đó. Hai cột dài gần bằng nhau nghĩa là tỷ lệ không đổi. Các nhóm là 5 nhóm nhiều "
+                      "tin nhất lúc train; 'Các nhóm còn lại' gộp phần còn lại. 'Khác' là tin không xác định được "
+                      "nhóm, hoặc thuộc nhóm quá nhỏ đã gộp khi làm sạch dữ liệu. Chỉ để chẩn đoán."),
+        "dist.rest": "Các nhóm còn lại",
+        "dist.train": "% tin lúc train",
+        "dist.new": "% tin mới",
         "drift.num_title": "Đặc điểm số: giá trị giữa",
         "drift.num_desc": ("Giá trị ở giữa (trung vị) của từng đặc điểm số trong các tin model đã học và trong tin mới. "
                            "Xu hướng cho biết tăng hay giảm; Thay đổi là tăng/giảm bao nhiêu phần trăm. Chỉ để chẩn "
                            "đoán, không quyết định drift. Vĩ độ/kinh độ không đưa vào."),
-        "drift.cat_title": "Đặc điểm nhóm: tỷ lệ tin của nhóm phổ biến nhất",
-        "drift.cat_desc": ("Với từng đặc điểm nhóm: nhóm phổ biến nhất trong các tin model đã học, và bao nhiêu % số tin thuộc "
-                           "nhóm đó — lúc train và ở tin mới. Ví dụ: 8% tin lúc train ở phường Bình Trưng, 9% tin mới ở "
-                           "đó, nên xu hướng là Tăng. Chỉ để chẩn đoán."),
         "col.feature": "Đặc điểm", "col.group": "Nhóm", "col.train": "Lúc train", "col.new": "Tin mới",
         "col.share_train": "% tin lúc train", "col.share_new": "% tin mới", "col.trend": "Xu hướng",
         "col.change_pct": "Thay đổi",
@@ -511,6 +525,48 @@ def window_tile(lang: str, group: str, x: int) -> dict:
     return panel
 
 
+def distribution_chart(lang: str, feature: str, x: int, y: int) -> dict:
+    """Phân bố một đặc điểm nhóm: 5 nhóm nhiều tin nhất lúc train + phần còn lại, mỗi nhóm hai
+    cột (% tin lúc train, % tin mới). Thay cho bảng 'nhóm phổ biến nhất' (một nhóm không đủ
+    để thấy phân bố của cột có hàng trăm giá trị như phường)."""
+    t = TEXT[lang]
+    metric = "housing_drift_feature_category_share"
+    targets = [
+        _instant_table(f'max by (category, rank) ({metric}{{feature="{feature}",window="reference"}})', "A"),
+        _instant_table(f'max by (category) ({metric}{{feature="{feature}",window="current"}})', "B"),
+    ]
+    return {
+        "type": "barchart", "title": t[f"dist.{feature}"], "description": t["dist.desc"],
+        "datasource": DS, "gridPos": {"x": x, "y": y, "w": 12, "h": 9},
+        "targets": targets,
+        "transformations": [
+            {"id": "joinByField", "options": {"byField": "category", "mode": "outer"}},
+            {"id": "convertFieldType", "options": {"conversions": [
+                {"targetField": "rank", "destinationType": "number"}]}},
+            {"id": "sortBy", "options": {"sort": [{"field": "rank", "desc": False}]}},
+            {"id": "organize", "options": {
+                "excludeByName": {"Time": True, "Time 1": True, "Time 2": True, "rank": True},
+                "renameByName": {"Value #A": t["dist.train"], "Value #B": t["dist.new"]}}},
+        ],
+        "fieldConfig": {"defaults": {
+            "unit": "percentunit", "decimals": 1, "min": 0,
+            "custom": {"fillOpacity": 85, "lineWidth": 0, "gradientMode": "none", "axisPlacement": "auto"},
+        }, "overrides": [
+            {"matcher": {"id": "byName", "options": "category"},
+             "properties": [{"id": "mappings", "value": [{"type": "value", "options": {
+                 "__rest__": {"text": t["dist.rest"], "index": 0}}}]}]},
+            {"matcher": {"id": "byName", "options": t["dist.train"]},
+             "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#8AB8FF"}}]},
+            {"matcher": {"id": "byName", "options": t["dist.new"]},
+             "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#FF9830"}}]},
+        ]},
+        "options": {"orientation": "horizontal", "xField": "category", "showValue": "always",
+                    "groupWidth": 0.75, "barWidth": 0.9, "xTickLabelMaxLength": 24,
+                    "legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
+                    "tooltip": {"mode": "multi", "sort": "none"}, "text": {"valueSize": 11}},
+    }
+
+
 GATE_STEPS = [{"color": "green", "value": None},
               {"color": "yellow", "value": WATCH},
               {"color": "red", "value": GATE}]
@@ -582,7 +638,11 @@ def drift_dashboard(lang: str) -> dict:
         window_tile(lang, "reference", 5),
         window_tile(lang, "current", 14),
         shift_table(lang, numeric=True, x=0, y=28, w=24, h=6),
-        shift_table(lang, numeric=False, x=0, y=34, w=24, h=7),
+        # Phân bố của 4 đặc điểm nhóm, 2 × 2.
+        distribution_chart(lang, "phuong_group", 0, 34),
+        distribution_chart(lang, "du_an_group", 12, 34),
+        distribution_chart(lang, "chu_dau_tu", 0, 43),
+        distribution_chart(lang, "phap_ly", 12, 43),
     ]
     return dashboard("drift", lang, panels, ["housing", "mlops", "T11", "drift"], "1m", "now-7d",
                      [ds_variable(lang)])
