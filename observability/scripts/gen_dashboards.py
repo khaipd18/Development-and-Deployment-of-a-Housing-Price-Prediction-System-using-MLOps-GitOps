@@ -60,15 +60,15 @@ TEXT = {
         "drift.last": "Last check",
         "drift.actual": "PSI — actual price",
         "drift.predicted": "PSI — predicted price",
-        "drift.decision": "Drift decision — PSI of actual vs predicted price (CT trigger 0.10)",
-        "drift.decision_desc": ("Drift when the decile PSI of the actual price OR of the price predicted by "
+        "drift.decision": "PSI of actual and predicted price (drift at ≥ 0.10)",
+        "drift.decision_desc": ("Drift (which triggers retraining, CT) when the decile PSI of the actual price OR of the price predicted by "
                                 "the serving model reaches 0.10, comparing new listings with the model's "
                                 "training rows. Yellow 0.07 is a watch band only. With decile bins, 0.10 "
                                 "corresponds to a uniform price shift of roughly +20% / -15%."),
         "drift.legend_actual": "Actual price",
         "drift.legend_predicted": "Predicted price",
-        "drift.shift_actual": "Actual price vs training",
-        "drift.shift_predicted": "Predicted price vs training",
+        "drift.shift_actual": "Actual change",
+        "drift.shift_predicted": "Predicted change",
         "drift.shift_desc": ("How much the middle price (median) of new listings moved compared with the listings "
                              "the model was trained on. 'No change 0.0%' means both medians are the same — listing "
                              "prices are often rounded (4.5, 4.8, 5 bn), so this is common. Green: within 10%; "
@@ -86,8 +86,8 @@ TEXT = {
                         "A PSI of 0.10 corresponds to prices moving evenly by about **+20% / −15%**. "
                         "The two tiles on the right show whether the middle price went up or down, and by how much; "
                         "**No change 0.0%** means it is the same as at training time."),
-        "drift.per_feature": "PSI per feature (diagnostic only, not a CT trigger)",
-        "drift.per_feature_desc": ("Explains which inputs moved when the decision PSI rises. Categorical "
+        "drift.per_feature": "PSI per feature (diagnostic)",
+        "drift.per_feature_desc": ("Diagnostic only, it does not trigger retraining. Explains which inputs moved when the decision PSI rises. Categorical "
                                    "features keep their top 20 categories."),
     },
     "vi": {
@@ -119,14 +119,14 @@ TEXT = {
         "drift.last": "Lần đo gần nhất",
         "drift.actual": "PSI — giá thật",
         "drift.predicted": "PSI — giá dự đoán",
-        "drift.decision": "Quyết định drift — PSI giá thật và giá dự đoán (kích hoạt CT ở 0,10)",
-        "drift.decision_desc": ("Drift khi PSI decile của giá thật HOẶC của giá do model đang serve dự đoán "
+        "drift.decision": "PSI giá thật và giá dự đoán (drift khi ≥ 0,10)",
+        "drift.decision_desc": ("Drift (kích hoạt train lại, CT) khi PSI decile của giá thật HOẶC của giá do model đang serve dự đoán "
                                 "đạt 0,10, so tin mới với các dòng model đã học. Dải vàng 0,07 chỉ để theo "
                                 "dõi. Với bin decile, 0,10 tương ứng giá dịch đều khoảng +20% / -15%."),
         "drift.legend_actual": "Giá thật",
         "drift.legend_predicted": "Giá dự đoán",
-        "drift.shift_actual": "Giá thật lệch so với lúc train",
-        "drift.shift_predicted": "Giá dự đoán lệch so với lúc train",
+        "drift.shift_actual": "Giá thật thay đổi",
+        "drift.shift_predicted": "Giá dự đoán thay đổi",
         "drift.shift_desc": ("Giá ở giữa (trung vị) của tin mới tăng hay giảm bao nhiêu so với các tin model đã học. "
                              "'Không đổi 0,0%' nghĩa là hai giá ở giữa bằng nhau — giá tin đăng hay được làm tròn "
                              "(4,5; 4,8; 5 tỷ) nên chuyện này thường gặp. Xanh: lệch dưới 10%; vàng: từ 10% tới mức "
@@ -143,13 +143,24 @@ TEXT = {
                         "PSI 0,10 tương đương giá dịch đều khoảng **+20% / −15%**. "
                         "Hai ô bên phải cho biết giá ở giữa đang tăng hay giảm, và bao nhiêu phần trăm; "
                         "**Không đổi 0,0%** là bằng đúng lúc train."),
-        "drift.per_feature": "PSI theo từng feature (chỉ chẩn đoán, không kích hoạt CT)",
-        "drift.per_feature_desc": ("Cho biết đầu vào nào dịch chuyển khi PSI quyết định tăng. Feature dạng "
+        "drift.per_feature": "PSI theo từng feature (chẩn đoán)",
+        "drift.per_feature_desc": ("Chỉ để chẩn đoán, không kích hoạt train lại. Cho biết đầu vào nào dịch chuyển khi PSI quyết định tăng. Feature dạng "
                                    "nhóm giữ 20 nhóm lớn nhất."),
     },
 }
 
 UID = {"api": "housing-mlops-api", "drift": "housing-mlops-drift"}
+
+# Tên feature trong metric là tên cột trong code (phuong_group, so_phong_ngu...). Biểu đồ PSI
+# theo feature hiện tên dễ đọc qua override theo tên chuỗi, khớp nhãn trên web.
+FEATURE_NAMES = {
+    "en": {"dien_tich_m2": "Floor area", "so_phong_ngu": "Bedrooms", "so_toilet": "Bathrooms",
+           "lat": "Latitude", "lng": "Longitude", "phuong_group": "Ward", "chu_dau_tu": "Developer",
+           "phap_ly": "Legal status", "du_an_group": "Project"},
+    "vi": {"dien_tich_m2": "Diện tích", "so_phong_ngu": "Số phòng ngủ", "so_toilet": "Số toilet",
+           "lat": "Vĩ độ", "lng": "Kinh độ", "phuong_group": "Phường", "chu_dau_tu": "Chủ đầu tư",
+           "phap_ly": "Pháp lý", "du_an_group": "Dự án"},
+}
 
 
 def uid(kind: str, lang: str) -> str:
@@ -373,12 +384,12 @@ def drift_dashboard(lang: str) -> dict:
         shift_tile(t["drift.shift_predicted"], "housing_prediction_median_shift_ratio", 18, lang),
         {
             "type": "timeseries", "title": t["drift.decision"], "description": t["drift.decision_desc"],
-            "datasource": DS, "gridPos": {"x": 0, "y": 12, "w": 14, "h": 9},
+            "datasource": DS, "gridPos": {"x": 0, "y": 12, "w": 14, "h": 12},
             "fieldConfig": {"defaults": {
                 "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 10,
                            "showPoints": "auto", "spanNulls": True,
                            "thresholdsStyle": {"mode": "line+area"}},
-                "min": 0, "decimals": 3,
+                "min": 0,   # không ghim số chữ số: trục cao thì 3 chữ số làm lặp nhãn (0.005, 0.005…)
                 "thresholds": {"mode": "absolute", "steps": GATE_STEPS},
             }, "overrides": []},
             "options": {"legend": {"displayMode": "list", "placement": "bottom"},
@@ -390,15 +401,21 @@ def drift_dashboard(lang: str) -> dict:
         },
         {
             "type": "bargauge", "title": t["drift.per_feature"], "description": t["drift.per_feature_desc"],
-            "datasource": DS, "gridPos": {"x": 14, "y": 12, "w": 10, "h": 9},
+            "datasource": DS, "gridPos": {"x": 14, "y": 12, "w": 10, "h": 12},
             "fieldConfig": {"defaults": {
                 "min": 0, "decimals": 3,
                 "thresholds": {"mode": "absolute", "steps": [
                     {"color": "green", "value": None},
                     {"color": "yellow", "value": 0.1},
                     {"color": "orange", "value": FEATURE_PSI}]},
-            }, "overrides": []},
-            "options": {"displayMode": "gradient", "orientation": "horizontal",
+            }, "overrides": [
+                {"matcher": {"id": "byName", "options": code},
+                 "properties": [{"id": "displayName", "value": name}]}
+                for code, name in FEATURE_NAMES[lang].items()
+            ]},
+            # Tên đặt trên thanh: tên dài ("Số phòng ngủ") không bị cắt trên màn hẹp.
+            "options": {"displayMode": "gradient", "orientation": "horizontal", "namePlacement": "top",
+                        "text": {"titleSize": 13, "valueSize": 15},
                         "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
                         "showUnfilled": True},
             "targets": [target("max by (feature) (housing_drift_feature_psi)", "{{feature}}")],
