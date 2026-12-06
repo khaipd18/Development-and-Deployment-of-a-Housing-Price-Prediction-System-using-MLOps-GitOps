@@ -67,6 +67,19 @@ TEXT = {
                                 "corresponds to a uniform price shift of roughly +20% / -15%."),
         "drift.legend_actual": "Actual price",
         "drift.legend_predicted": "Predicted price",
+        "drift.shift_actual": "Actual price vs training",
+        "drift.shift_predicted": "Predicted price vs training",
+        "drift.shift_desc": ("Median price of new listings compared with the listings the model was trained on. "
+                             "Green: within 10%; yellow: from 10% up to the shift that matches the PSI trigger "
+                             "(+20% / -15%); red: beyond it. Shown to make PSI easier to read; it does not decide drift."),
+        "drift.howto_title": "How to read this",
+        "drift.howto": ("**PSI** measures how different the prices of new listings are from the prices the model "
+                        "was trained on.\n\n"
+                        "- Below **0.07**: fine\n"
+                        "- **0.07–0.10**: keep an eye on it\n"
+                        "- **0.10** or more (actual *or* predicted price): **drift** → retrain the model\n\n"
+                        "A PSI of 0.10 corresponds to prices moving evenly by about **+20% / −15%**. "
+                        "The two tiles on the right show how much prices have moved."),
         "drift.per_feature": "PSI per feature (diagnostic only, not a CT trigger)",
         "drift.per_feature_desc": ("Explains which inputs moved when the decision PSI rises. Categorical "
                                    "features keep their top 20 categories."),
@@ -106,6 +119,18 @@ TEXT = {
                                 "dõi. Với bin decile, 0,10 tương ứng giá dịch đều khoảng +20% / -15%."),
         "drift.legend_actual": "Giá thật",
         "drift.legend_predicted": "Giá dự đoán",
+        "drift.shift_actual": "Giá thật lệch so với lúc train",
+        "drift.shift_predicted": "Giá dự đoán lệch so với lúc train",
+        "drift.shift_desc": ("Giá trung vị của tin mới so với các tin model đã học. Xanh: lệch dưới 10%; vàng: "
+                             "từ 10% tới mức tương đương ngưỡng PSI (+20% / -15%); đỏ: vượt mức đó. Chỉ để "
+                             "PSI dễ đọc hơn, không dùng để quyết định drift."),
+        "drift.howto_title": "Cách đọc",
+        "drift.howto": ("**PSI** đo giá của tin mới khác bao nhiêu so với giá lúc model được train.\n\n"
+                        "- Dưới **0,07**: ổn\n"
+                        "- **0,07–0,10**: cần theo dõi\n"
+                        "- Từ **0,10** (giá thật *hoặc* giá dự đoán): **drift** → train lại model\n\n"
+                        "PSI 0,10 tương đương giá dịch đều khoảng **+20% / −15%**. "
+                        "Hai ô bên phải cho biết giá đang lệch bao nhiêu phần trăm."),
         "drift.per_feature": "PSI theo từng feature (chỉ chẩn đoán, không kích hoạt CT)",
         "drift.per_feature_desc": ("Cho biết đầu vào nào dịch chuyển khi PSI quyết định tăng. Feature dạng "
                                    "nhóm giữ 20 nhóm lớn nhất."),
@@ -276,6 +301,22 @@ def last_check_tile(lang: str) -> dict:
     return panel
 
 
+# Lệch giá trung vị: xanh trong ±10%, vàng tới mức tương đương ngưỡng PSI 0,10 (giá dịch đều
+# khoảng +20% / −15%, đo trên dữ liệu thật khi chốt ngưỡng), đỏ khi vượt.
+SHIFT_STEPS = [{"color": "red", "value": None},
+               {"color": "yellow", "value": -0.15},
+               {"color": "green", "value": -0.10},
+               {"color": "yellow", "value": 0.10},
+               {"color": "red", "value": 0.20}]
+
+
+def shift_tile(title: str, expr: str, x: int, description: str) -> dict:
+    panel = stat(title, expr, x, 5, 6, 7, unit="percentunit", steps=SHIFT_STEPS, text_size=36,
+                 description=description)
+    panel["fieldConfig"]["defaults"]["decimals"] = 1
+    return panel
+
+
 GATE_STEPS = [{"color": "green", "value": None},
               {"color": "yellow", "value": WATCH},
               {"color": "red", "value": GATE}]
@@ -295,9 +336,17 @@ def drift_dashboard(lang: str) -> dict:
         last_check_tile(lang),
         stat(t["drift.actual"], "max(housing_target_drift_psi)", 12, 0, 6, 5, steps=GATE_STEPS),
         stat(t["drift.predicted"], "max(housing_prediction_drift_psi)", 18, 0, 6, 5, steps=GATE_STEPS),
+        # Hàng thứ hai: cách đọc PSI, và giá đang lệch bao nhiêu % (ngay dưới hai ô PSI).
+        {
+            "type": "text", "title": t["drift.howto_title"],
+            "gridPos": {"x": 0, "y": 5, "w": 12, "h": 7},
+            "options": {"mode": "markdown", "content": t["drift.howto"]},
+        },
+        shift_tile(t["drift.shift_actual"], "max(housing_target_median_shift_ratio)", 12, t["drift.shift_desc"]),
+        shift_tile(t["drift.shift_predicted"], "max(housing_prediction_median_shift_ratio)", 18, t["drift.shift_desc"]),
         {
             "type": "timeseries", "title": t["drift.decision"], "description": t["drift.decision_desc"],
-            "datasource": DS, "gridPos": {"x": 0, "y": 5, "w": 14, "h": 9},
+            "datasource": DS, "gridPos": {"x": 0, "y": 12, "w": 14, "h": 9},
             "fieldConfig": {"defaults": {
                 "custom": {"drawStyle": "line", "lineWidth": 2, "fillOpacity": 10,
                            "showPoints": "auto", "spanNulls": True,
@@ -314,7 +363,7 @@ def drift_dashboard(lang: str) -> dict:
         },
         {
             "type": "bargauge", "title": t["drift.per_feature"], "description": t["drift.per_feature_desc"],
-            "datasource": DS, "gridPos": {"x": 14, "y": 5, "w": 10, "h": 9},
+            "datasource": DS, "gridPos": {"x": 14, "y": 12, "w": 10, "h": 9},
             "fieldConfig": {"defaults": {
                 "min": 0, "decimals": 3,
                 "thresholds": {"mode": "absolute", "steps": [
