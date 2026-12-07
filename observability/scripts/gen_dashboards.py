@@ -68,13 +68,14 @@ TEXT = {
                                 "corresponds to a uniform price shift of roughly +20% / -15%."),
         "drift.legend_actual": "Actual price",
         "drift.legend_predicted": "Predicted price",
-        "drift.shift_actual": "Actual change",
-        "drift.shift_predicted": "Predicted change",
-        "drift.shift_desc": ("How much the middle price (median) of new listings moved compared with the listings "
-                             "the model was trained on. 'No change 0.0%' means both medians are the same — listing "
-                             "prices are often rounded (4.5, 4.8, 5 bn), so this is common. Green: within 10%; "
-                             "yellow: from 10% up to the move that matches the PSI trigger (up 20% / down 15%); "
-                             "red: beyond it. Shown to make PSI easier to read; it does not decide drift."),
+        "drift.shift_actual": "Actual price",
+        "drift.shift_predicted": "Predicted price",
+        "drift.then": "Training", "drift.now": "New", "unit.bn": "bn",
+        "drift.shift_desc": ("Sort the listings by price and take the one in the middle (the median): its price in the listings the "
+                             "model was trained on, in the new listings, and whether it went Up or Down. Up = new "
+                             "listings are pricier, Down = cheaper. Green within 10%; yellow from 10% up to the move "
+                             "that matches the PSI trigger (up 20% / down 15%); red beyond it. PSI has no direction, "
+                             "this tile adds it. It does not decide drift."),
         "drift.up": "Up",
         "drift.down": "Down",
         "drift.flat": "No change",
@@ -85,8 +86,7 @@ TEXT = {
                         "- **0.07–0.10**: keep an eye on it\n"
                         "- **0.10** or more (actual *or* predicted price): **drift** → retrain the model\n\n"
                         "A PSI of 0.10 corresponds to prices moving evenly by about **+20% / −15%**. "
-                        "The two tiles on the right show whether the middle price went up or down, and by how much; "
-                        "**No change 0.0%** means it is the same as at training time."),
+                        "The two tiles on the right: price of the **middle listing** at training → new, with **Up/Down**."),
         "drift.cutoff": "Cutoff date",
         "drift.cutoff_desc": ("Listings posted before this day are the ones the serving model was trained on; listings "
                               "from this day on are the new listings compared with them."),
@@ -151,13 +151,13 @@ TEXT = {
                                 "dõi. Với bin decile, 0,10 tương ứng giá dịch đều khoảng +20% / -15%."),
         "drift.legend_actual": "Giá thật",
         "drift.legend_predicted": "Giá dự đoán",
-        "drift.shift_actual": "Giá thật thay đổi",
-        "drift.shift_predicted": "Giá dự đoán thay đổi",
-        "drift.shift_desc": ("Giá ở giữa (trung vị) của tin mới tăng hay giảm bao nhiêu so với các tin model đã học. "
-                             "'Không đổi 0,0%' nghĩa là hai giá ở giữa bằng nhau — giá tin đăng hay được làm tròn "
-                             "(4,5; 4,8; 5 tỷ) nên chuyện này thường gặp. Xanh: lệch dưới 10%; vàng: từ 10% tới mức "
-                             "tương đương ngưỡng PSI (tăng 20% / giảm 15%); đỏ: vượt mức đó. Chỉ để PSI dễ đọc hơn, "
-                             "không dùng để quyết định drift."),
+        "drift.shift_actual": "Giá thật",
+        "drift.shift_predicted": "Giá dự đoán",
+        "drift.then": "Lúc train", "drift.now": "Tin mới", "unit.bn": "tỷ",
+        "drift.shift_desc": ("Xếp các tin theo giá, lấy căn đứng giữa (trung vị): giá của căn đó trong các tin model đã học, trong "
+                             "tin mới, và tăng hay giảm. Tăng = tin mới đắt hơn, Giảm = rẻ hơn. Xanh: lệch dưới 10%; "
+                             "vàng: từ 10% tới mức tương đương ngưỡng PSI (tăng 20% / giảm 15%); đỏ: vượt mức đó. PSI "
+                             "không có chiều, ô này cho biết chiều. Không dùng để quyết định drift."),
         "drift.up": "Tăng",
         "drift.down": "Giảm",
         "drift.flat": "Không đổi",
@@ -167,8 +167,7 @@ TEXT = {
                         "- **0,07–0,10**: cần theo dõi\n"
                         "- Từ **0,10** (giá thật *hoặc* giá dự đoán): **drift** → train lại model\n\n"
                         "PSI 0,10 tương đương giá dịch đều khoảng **+20% / −15%**. "
-                        "Hai ô bên phải cho biết giá ở giữa đang tăng hay giảm, và bao nhiêu phần trăm; "
-                        "**Không đổi 0,0%** là bằng đúng lúc train."),
+                        "Hai ô bên phải: giá **căn đứng giữa** lúc train → tin mới, kèm **Tăng/Giảm**."),
         "drift.cutoff": "Ngày cắt",
         "drift.cutoff_desc": ("Tin đăng trước ngày này là các tin model đang chạy đã học; tin đăng từ ngày này trở đi "
                               "là tin mới, được đem so với chúng."),
@@ -470,23 +469,35 @@ def _steps(yellow: float, red: float) -> list[dict]:
     return [{"color": "green", "value": None}, {"color": "yellow", "value": yellow}, {"color": "red", "value": red}]
 
 
-def shift_tile(title: str, metric: str, x: int, lang: str) -> dict:
+def shift_tile(title: str, metric: str, x: int, lang: str, series: str) -> dict:
+    """Giá căn giữa: lúc train, tin mới, và chiều + mức lệch ("Tăng 1,7%"). PSI không có chiều."""
     t = TEXT[lang]
     value = f"max({metric})"
-    expr = (f'label_replace({value} > {FLAT_BELOW}, "huong", "{t["drift.up"]}", "", "")'
-            f' or label_replace(-({value}) > {FLAT_BELOW}, "huong", "{t["drift.down"]}", "", "")'
-            f' or label_replace(abs({value}) <= {FLAT_BELOW}, "huong", "{t["drift.flat"]}", "", "")')
-    panel = stat(title, expr, x, 5, 6, 7, unit="percentunit", steps=_steps(0.10, 0.20), text_size=36,
+    trend = (f'label_replace({value} > {FLAT_BELOW}, "huong", "{t["drift.up"]}", "", "")'
+             f' or label_replace(-({value}) > {FLAT_BELOW}, "huong", "{t["drift.down"]}", "", "")'
+             f' or label_replace(abs({value}) <= {FLAT_BELOW}, "huong", "{t["drift.flat"]}", "", "")')
+    price = 'max(housing_drift_median_price_ty{{series="{series}",window="{window}"}})'
+    panel = stat(title, "", x, 5, 6, 7, unit="percentunit", steps=_steps(0.10, 0.20), text_size=24,
                  description=t["drift.shift_desc"])
-    panel["targets"][0]["legendFormat"] = "{{huong}}"
-    panel["options"]["textMode"] = "value_and_name"
-    panel["options"]["justifyMode"] = "center"
-    panel["options"]["text"]["titleSize"] = 20
+    panel["targets"] = [
+        dict(target(price.format(series=series, window="reference"), t["drift.then"], instant=True), refId="A"),
+        dict(target(price.format(series=series, window="current"), t["drift.now"], instant=True), refId="B"),
+        dict(target(trend, "{{huong}}", instant=True), refId="C"),
+    ]
+    # Ba hàng xếp dọc ("Lúc train 4,80 tỷ" / "Tin mới 4,80 tỷ" / "Không đổi 0,0%"), chữ màu thay cho nền
+    # màu: ba cột cạnh nhau trong ô rộng 6 thì chật.
+    panel["options"].update(textMode="value_and_name", justifyMode="auto", orientation="horizontal",
+                            colorMode="value")
+    panel["options"]["text"] = {"titleSize": 14, "valueSize": 22}
     panel["fieldConfig"]["defaults"]["decimals"] = 1
-    panel["fieldConfig"]["overrides"] = [{
-        "matcher": {"id": "byName", "options": t["drift.down"]},
-        "properties": [{"id": "thresholds", "value": {"mode": "absolute", "steps": _steps(0.10, 0.15)}}],
-    }]
+    price_props = [{"id": "unit", "value": f'suffix: {t["unit.bn"]}'}, {"id": "decimals", "value": 2},
+                   {"id": "color", "value": {"mode": "fixed", "fixedColor": "text"}}]
+    panel["fieldConfig"]["overrides"] = [
+        {"matcher": {"id": "byName", "options": t["drift.then"]}, "properties": price_props},
+        {"matcher": {"id": "byName", "options": t["drift.now"]}, "properties": price_props},
+        {"matcher": {"id": "byName", "options": t["drift.down"]},
+         "properties": [{"id": "thresholds", "value": {"mode": "absolute", "steps": _steps(0.10, 0.15)}}]},
+    ]
     return panel
 
 
@@ -593,8 +604,8 @@ def drift_dashboard(lang: str) -> dict:
             "gridPos": {"x": 0, "y": 5, "w": 12, "h": 7},
             "options": {"mode": "markdown", "content": t["drift.howto"]},
         },
-        shift_tile(t["drift.shift_actual"], "housing_target_median_shift_ratio", 12, lang),
-        shift_tile(t["drift.shift_predicted"], "housing_prediction_median_shift_ratio", 18, lang),
+        shift_tile(t["drift.shift_actual"], "housing_target_median_shift_ratio", 12, lang, "actual"),
+        shift_tile(t["drift.shift_predicted"], "housing_prediction_median_shift_ratio", 18, lang, "predicted"),
         {
             "type": "timeseries", "title": t["drift.decision"], "description": t["drift.decision_desc"],
             "datasource": DS, "gridPos": {"x": 0, "y": 12, "w": 14, "h": 12},
