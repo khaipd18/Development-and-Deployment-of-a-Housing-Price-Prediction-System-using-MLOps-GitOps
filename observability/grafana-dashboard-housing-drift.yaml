@@ -338,7 +338,7 @@ data:
           },
           "options": {
             "mode": "markdown",
-            "content": "**PSI** measures how different the prices of new listings are from the prices the model was trained on.\n\n- Below **0.07**: fine\n- **0.07–0.10**: keep an eye on it\n- **0.10** or more (actual *or* predicted price): **drift** → retrain the model\n\nA PSI of 0.10 corresponds to prices moving evenly by about **+20% / −15%**. The two tiles on the right show whether the middle price went up or down, and by how much; **No change 0.0%** means it is the same as at training time."
+            "content": "**PSI** measures how different the prices of new listings are from the prices the model was trained on.\n\n- Below **0.07**: fine\n- **0.07–0.10**: keep an eye on it\n- **0.10** or more (actual *or* predicted price): **drift** → retrain the model\n\nA PSI of 0.10 corresponds to prices moving evenly by about **+20% / −15%**. The two tiles on the right: price of the **middle listing** at training → new, with **Up/Down**."
           },
           "fieldConfig": {
             "defaults": {
@@ -349,7 +349,7 @@ data:
         },
         {
           "type": "stat",
-          "title": "Actual change",
+          "title": "Actual price",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -387,101 +387,49 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Down"
+                  "options": "Training"
                 },
                 "properties": [
                   {
-                    "id": "thresholds",
+                    "id": "unit",
+                    "value": "suffix: bn"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 2
+                  },
+                  {
+                    "id": "color",
                     "value": {
-                      "mode": "absolute",
-                      "steps": [
-                        {
-                          "color": "green",
-                          "value": null
-                        },
-                        {
-                          "color": "yellow",
-                          "value": 0.1
-                        },
-                        {
-                          "color": "red",
-                          "value": 0.15
-                        }
-                      ]
+                      "mode": "fixed",
+                      "fixedColor": "text"
                     }
                   }
                 ]
-              }
-            ]
-          },
-          "options": {
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "colorMode": "background",
-            "graphMode": "none",
-            "textMode": "value_and_name",
-            "text": {
-              "valueSize": 36,
-              "titleSize": 20
-            },
-            "justifyMode": "center"
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "label_replace(max(housing_target_median_shift_ratio) > 0.0005, \"huong\", \"Up\", \"\", \"\") or label_replace(-(max(housing_target_median_shift_ratio)) > 0.0005, \"huong\", \"Down\", \"\", \"\") or label_replace(abs(max(housing_target_median_shift_ratio)) <= 0.0005, \"huong\", \"No change\", \"\", \"\")",
-              "refId": "A",
-              "instant": true,
-              "legendFormat": "{{huong}}"
-            }
-          ],
-          "description": "How much the middle price (median) of new listings moved compared with the listings the model was trained on. 'No change 0.0%' means both medians are the same — listing prices are often rounded (4.5, 4.8, 5 bn), so this is common. Green: within 10%; yellow: from 10% up to the move that matches the PSI trigger (up 20% / down 15%); red: beyond it. Shown to make PSI easier to read; it does not decide drift."
-        },
-        {
-          "type": "stat",
-          "title": "Predicted change",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 18,
-            "y": 5,
-            "w": 6,
-            "h": 7
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percentunit",
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "New"
+                },
+                "properties": [
                   {
-                    "color": "green",
-                    "value": null
+                    "id": "unit",
+                    "value": "suffix: bn"
                   },
                   {
-                    "color": "yellow",
-                    "value": 0.1
+                    "id": "decimals",
+                    "value": 2
                   },
                   {
-                    "color": "red",
-                    "value": 0.2
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "text"
+                    }
                   }
                 ]
               },
-              "decimals": 1,
-              "noValue": "No data"
-            },
-            "overrides": [
               {
                 "matcher": {
                   "id": "byName",
@@ -520,14 +468,15 @@ data:
               "fields": "",
               "values": false
             },
-            "colorMode": "background",
+            "colorMode": "value",
             "graphMode": "none",
             "textMode": "value_and_name",
             "text": {
-              "valueSize": 36,
-              "titleSize": 20
+              "titleSize": 14,
+              "valueSize": 22
             },
-            "justifyMode": "center"
+            "justifyMode": "auto",
+            "orientation": "horizontal"
           },
           "targets": [
             {
@@ -535,13 +484,198 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "label_replace(max(housing_prediction_median_shift_ratio) > 0.0005, \"huong\", \"Up\", \"\", \"\") or label_replace(-(max(housing_prediction_median_shift_ratio)) > 0.0005, \"huong\", \"Down\", \"\", \"\") or label_replace(abs(max(housing_prediction_median_shift_ratio)) <= 0.0005, \"huong\", \"No change\", \"\", \"\")",
+              "expr": "max(housing_drift_median_price_ty{series=\"actual\",window=\"reference\"})",
               "refId": "A",
-              "instant": true,
-              "legendFormat": "{{huong}}"
+              "legendFormat": "Training",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_median_price_ty{series=\"actual\",window=\"current\"})",
+              "refId": "B",
+              "legendFormat": "New",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "label_replace(max(housing_target_median_shift_ratio) > 0.0005, \"huong\", \"Up\", \"\", \"\") or label_replace(-(max(housing_target_median_shift_ratio)) > 0.0005, \"huong\", \"Down\", \"\", \"\") or label_replace(abs(max(housing_target_median_shift_ratio)) <= 0.0005, \"huong\", \"No change\", \"\", \"\")",
+              "refId": "C",
+              "legendFormat": "{{huong}}",
+              "instant": true
             }
           ],
-          "description": "How much the middle price (median) of new listings moved compared with the listings the model was trained on. 'No change 0.0%' means both medians are the same — listing prices are often rounded (4.5, 4.8, 5 bn), so this is common. Green: within 10%; yellow: from 10% up to the move that matches the PSI trigger (up 20% / down 15%); red: beyond it. Shown to make PSI easier to read; it does not decide drift."
+          "description": "Sort the listings by price and take the one in the middle (the median): its price in the listings the model was trained on, in the new listings, and whether it went Up or Down. Up = new listings are pricier, Down = cheaper. Green within 10%; yellow from 10% up to the move that matches the PSI trigger (up 20% / down 15%); red beyond it. PSI has no direction, this tile adds it. It does not decide drift."
+        },
+        {
+          "type": "stat",
+          "title": "Predicted price",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "gridPos": {
+            "x": 18,
+            "y": 5,
+            "w": 6,
+            "h": 7
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 0.1
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.2
+                  }
+                ]
+              },
+              "decimals": 1,
+              "noValue": "No data"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Training"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "suffix: bn"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 2
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "New"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "suffix: bn"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 2
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Down"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "yellow",
+                          "value": 0.1
+                        },
+                        {
+                          "color": "red",
+                          "value": 0.15
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "value",
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "text": {
+              "titleSize": 14,
+              "valueSize": 22
+            },
+            "justifyMode": "auto",
+            "orientation": "horizontal"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_median_price_ty{series=\"predicted\",window=\"reference\"})",
+              "refId": "A",
+              "legendFormat": "Training",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_median_price_ty{series=\"predicted\",window=\"current\"})",
+              "refId": "B",
+              "legendFormat": "New",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "label_replace(max(housing_prediction_median_shift_ratio) > 0.0005, \"huong\", \"Up\", \"\", \"\") or label_replace(-(max(housing_prediction_median_shift_ratio)) > 0.0005, \"huong\", \"Down\", \"\", \"\") or label_replace(abs(max(housing_prediction_median_shift_ratio)) <= 0.0005, \"huong\", \"No change\", \"\", \"\")",
+              "refId": "C",
+              "legendFormat": "{{huong}}",
+              "instant": true
+            }
+          ],
+          "description": "Sort the listings by price and take the one in the middle (the median): its price in the listings the model was trained on, in the new listings, and whether it went Up or Down. Up = new listings are pricier, Down = cheaper. Green within 10%; yellow from 10% up to the move that matches the PSI trigger (up 20% / down 15%); red beyond it. PSI has no direction, this tile adds it. It does not decide drift."
         },
         {
           "type": "timeseries",
@@ -2332,7 +2466,7 @@ data:
           },
           "options": {
             "mode": "markdown",
-            "content": "**PSI** đo giá của tin mới khác bao nhiêu so với giá lúc model được train.\n\n- Dưới **0,07**: ổn\n- **0,07–0,10**: cần theo dõi\n- Từ **0,10** (giá thật *hoặc* giá dự đoán): **drift** → train lại model\n\nPSI 0,10 tương đương giá dịch đều khoảng **+20% / −15%**. Hai ô bên phải cho biết giá ở giữa đang tăng hay giảm, và bao nhiêu phần trăm; **Không đổi 0,0%** là bằng đúng lúc train."
+            "content": "**PSI** đo giá của tin mới khác bao nhiêu so với giá lúc model được train.\n\n- Dưới **0,07**: ổn\n- **0,07–0,10**: cần theo dõi\n- Từ **0,10** (giá thật *hoặc* giá dự đoán): **drift** → train lại model\n\nPSI 0,10 tương đương giá dịch đều khoảng **+20% / −15%**. Hai ô bên phải: giá **căn đứng giữa** lúc train → tin mới, kèm **Tăng/Giảm**."
           },
           "fieldConfig": {
             "defaults": {
@@ -2343,7 +2477,7 @@ data:
         },
         {
           "type": "stat",
-          "title": "Giá thật thay đổi",
+          "title": "Giá thật",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -2381,101 +2515,49 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Giảm"
+                  "options": "Lúc train"
                 },
                 "properties": [
                   {
-                    "id": "thresholds",
+                    "id": "unit",
+                    "value": "suffix: tỷ"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 2
+                  },
+                  {
+                    "id": "color",
                     "value": {
-                      "mode": "absolute",
-                      "steps": [
-                        {
-                          "color": "green",
-                          "value": null
-                        },
-                        {
-                          "color": "yellow",
-                          "value": 0.1
-                        },
-                        {
-                          "color": "red",
-                          "value": 0.15
-                        }
-                      ]
+                      "mode": "fixed",
+                      "fixedColor": "text"
                     }
                   }
                 ]
-              }
-            ]
-          },
-          "options": {
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "colorMode": "background",
-            "graphMode": "none",
-            "textMode": "value_and_name",
-            "text": {
-              "valueSize": 36,
-              "titleSize": 20
-            },
-            "justifyMode": "center"
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "label_replace(max(housing_target_median_shift_ratio) > 0.0005, \"huong\", \"Tăng\", \"\", \"\") or label_replace(-(max(housing_target_median_shift_ratio)) > 0.0005, \"huong\", \"Giảm\", \"\", \"\") or label_replace(abs(max(housing_target_median_shift_ratio)) <= 0.0005, \"huong\", \"Không đổi\", \"\", \"\")",
-              "refId": "A",
-              "instant": true,
-              "legendFormat": "{{huong}}"
-            }
-          ],
-          "description": "Giá ở giữa (trung vị) của tin mới tăng hay giảm bao nhiêu so với các tin model đã học. 'Không đổi 0,0%' nghĩa là hai giá ở giữa bằng nhau — giá tin đăng hay được làm tròn (4,5; 4,8; 5 tỷ) nên chuyện này thường gặp. Xanh: lệch dưới 10%; vàng: từ 10% tới mức tương đương ngưỡng PSI (tăng 20% / giảm 15%); đỏ: vượt mức đó. Chỉ để PSI dễ đọc hơn, không dùng để quyết định drift."
-        },
-        {
-          "type": "stat",
-          "title": "Giá dự đoán thay đổi",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 18,
-            "y": 5,
-            "w": 6,
-            "h": 7
-          },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percentunit",
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Tin mới"
+                },
+                "properties": [
                   {
-                    "color": "green",
-                    "value": null
+                    "id": "unit",
+                    "value": "suffix: tỷ"
                   },
                   {
-                    "color": "yellow",
-                    "value": 0.1
+                    "id": "decimals",
+                    "value": 2
                   },
                   {
-                    "color": "red",
-                    "value": 0.2
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "text"
+                    }
                   }
                 ]
               },
-              "decimals": 1,
-              "noValue": "Chưa có dữ liệu"
-            },
-            "overrides": [
               {
                 "matcher": {
                   "id": "byName",
@@ -2514,14 +2596,15 @@ data:
               "fields": "",
               "values": false
             },
-            "colorMode": "background",
+            "colorMode": "value",
             "graphMode": "none",
             "textMode": "value_and_name",
             "text": {
-              "valueSize": 36,
-              "titleSize": 20
+              "titleSize": 14,
+              "valueSize": 22
             },
-            "justifyMode": "center"
+            "justifyMode": "auto",
+            "orientation": "horizontal"
           },
           "targets": [
             {
@@ -2529,13 +2612,198 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "label_replace(max(housing_prediction_median_shift_ratio) > 0.0005, \"huong\", \"Tăng\", \"\", \"\") or label_replace(-(max(housing_prediction_median_shift_ratio)) > 0.0005, \"huong\", \"Giảm\", \"\", \"\") or label_replace(abs(max(housing_prediction_median_shift_ratio)) <= 0.0005, \"huong\", \"Không đổi\", \"\", \"\")",
+              "expr": "max(housing_drift_median_price_ty{series=\"actual\",window=\"reference\"})",
               "refId": "A",
-              "instant": true,
-              "legendFormat": "{{huong}}"
+              "legendFormat": "Lúc train",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_median_price_ty{series=\"actual\",window=\"current\"})",
+              "refId": "B",
+              "legendFormat": "Tin mới",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "label_replace(max(housing_target_median_shift_ratio) > 0.0005, \"huong\", \"Tăng\", \"\", \"\") or label_replace(-(max(housing_target_median_shift_ratio)) > 0.0005, \"huong\", \"Giảm\", \"\", \"\") or label_replace(abs(max(housing_target_median_shift_ratio)) <= 0.0005, \"huong\", \"Không đổi\", \"\", \"\")",
+              "refId": "C",
+              "legendFormat": "{{huong}}",
+              "instant": true
             }
           ],
-          "description": "Giá ở giữa (trung vị) của tin mới tăng hay giảm bao nhiêu so với các tin model đã học. 'Không đổi 0,0%' nghĩa là hai giá ở giữa bằng nhau — giá tin đăng hay được làm tròn (4,5; 4,8; 5 tỷ) nên chuyện này thường gặp. Xanh: lệch dưới 10%; vàng: từ 10% tới mức tương đương ngưỡng PSI (tăng 20% / giảm 15%); đỏ: vượt mức đó. Chỉ để PSI dễ đọc hơn, không dùng để quyết định drift."
+          "description": "Xếp các tin theo giá, lấy căn đứng giữa (trung vị): giá của căn đó trong các tin model đã học, trong tin mới, và tăng hay giảm. Tăng = tin mới đắt hơn, Giảm = rẻ hơn. Xanh: lệch dưới 10%; vàng: từ 10% tới mức tương đương ngưỡng PSI (tăng 20% / giảm 15%); đỏ: vượt mức đó. PSI không có chiều, ô này cho biết chiều. Không dùng để quyết định drift."
+        },
+        {
+          "type": "stat",
+          "title": "Giá dự đoán",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "gridPos": {
+            "x": 18,
+            "y": 5,
+            "w": 6,
+            "h": 7
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "yellow",
+                    "value": 0.1
+                  },
+                  {
+                    "color": "red",
+                    "value": 0.2
+                  }
+                ]
+              },
+              "decimals": 1,
+              "noValue": "Chưa có dữ liệu"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Lúc train"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "suffix: tỷ"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 2
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Tin mới"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "suffix: tỷ"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 2
+                  },
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "text"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Giảm"
+                },
+                "properties": [
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "green",
+                          "value": null
+                        },
+                        {
+                          "color": "yellow",
+                          "value": 0.1
+                        },
+                        {
+                          "color": "red",
+                          "value": 0.15
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "value",
+            "graphMode": "none",
+            "textMode": "value_and_name",
+            "text": {
+              "titleSize": 14,
+              "valueSize": 22
+            },
+            "justifyMode": "auto",
+            "orientation": "horizontal"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_median_price_ty{series=\"predicted\",window=\"reference\"})",
+              "refId": "A",
+              "legendFormat": "Lúc train",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max(housing_drift_median_price_ty{series=\"predicted\",window=\"current\"})",
+              "refId": "B",
+              "legendFormat": "Tin mới",
+              "instant": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "label_replace(max(housing_prediction_median_shift_ratio) > 0.0005, \"huong\", \"Tăng\", \"\", \"\") or label_replace(-(max(housing_prediction_median_shift_ratio)) > 0.0005, \"huong\", \"Giảm\", \"\", \"\") or label_replace(abs(max(housing_prediction_median_shift_ratio)) <= 0.0005, \"huong\", \"Không đổi\", \"\", \"\")",
+              "refId": "C",
+              "legendFormat": "{{huong}}",
+              "instant": true
+            }
+          ],
+          "description": "Xếp các tin theo giá, lấy căn đứng giữa (trung vị): giá của căn đó trong các tin model đã học, trong tin mới, và tăng hay giảm. Tăng = tin mới đắt hơn, Giảm = rẻ hơn. Xanh: lệch dưới 10%; vàng: từ 10% tới mức tương đương ngưỡng PSI (tăng 20% / giảm 15%); đỏ: vượt mức đó. PSI không có chiều, ô này cho biết chiều. Không dùng để quyết định drift."
         },
         {
           "type": "timeseries",
