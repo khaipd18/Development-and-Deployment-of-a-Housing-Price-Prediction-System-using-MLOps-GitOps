@@ -1338,7 +1338,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (category, rank) (housing_drift_feature_category_share{feature=\"phuong_group\",window=\"reference\"})",
+              "expr": "max by (category, display, rank) (housing_drift_feature_category_share{feature=\"phuong_group\",window=\"reference\"})",
               "refId": "A",
               "instant": true,
               "format": "table"
@@ -1391,7 +1391,8 @@ data:
                   "Time": true,
                   "Time 1": true,
                   "Time 2": true,
-                  "rank": true
+                  "rank": true,
+                  "category": true
                 },
                 "renameByName": {
                   "Value #A": "% of training listings",
@@ -1417,7 +1418,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "category"
+                  "options": "display"
                 },
                 "properties": [
                   {
@@ -1470,7 +1471,7 @@ data:
           },
           "options": {
             "orientation": "horizontal",
-            "xField": "category",
+            "xField": "display",
             "showValue": "always",
             "groupWidth": 0.75,
             "barWidth": 0.9,
@@ -1509,7 +1510,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (category, rank) (housing_drift_feature_category_share{feature=\"du_an_group\",window=\"reference\"})",
+              "expr": "max by (category, display, rank) (housing_drift_feature_category_share{feature=\"du_an_group\",window=\"reference\"})",
               "refId": "A",
               "instant": true,
               "format": "table"
@@ -1562,7 +1563,8 @@ data:
                   "Time": true,
                   "Time 1": true,
                   "Time 2": true,
-                  "rank": true
+                  "rank": true,
+                  "category": true
                 },
                 "renameByName": {
                   "Value #A": "% of training listings",
@@ -1588,7 +1590,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "category"
+                  "options": "display"
                 },
                 "properties": [
                   {
@@ -1641,7 +1643,7 @@ data:
           },
           "options": {
             "orientation": "horizontal",
-            "xField": "category",
+            "xField": "display",
             "showValue": "always",
             "groupWidth": 0.75,
             "barWidth": 0.9,
@@ -1680,7 +1682,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (category, rank) (housing_drift_feature_category_share{feature=\"chu_dau_tu\",window=\"reference\"})",
+              "expr": "max by (category, display, rank) (housing_drift_feature_category_share{feature=\"chu_dau_tu\",window=\"reference\"})",
               "refId": "A",
               "instant": true,
               "format": "table"
@@ -1733,7 +1735,8 @@ data:
                   "Time": true,
                   "Time 1": true,
                   "Time 2": true,
-                  "rank": true
+                  "rank": true,
+                  "category": true
                 },
                 "renameByName": {
                   "Value #A": "% of training listings",
@@ -1759,7 +1762,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "category"
+                  "options": "display"
                 },
                 "properties": [
                   {
@@ -1812,7 +1815,7 @@ data:
           },
           "options": {
             "orientation": "horizontal",
-            "xField": "category",
+            "xField": "display",
             "showValue": "always",
             "groupWidth": 0.75,
             "barWidth": 0.9,
@@ -1851,7 +1854,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (category, rank) (housing_drift_feature_category_share{feature=\"phap_ly\",window=\"reference\"})",
+              "expr": "max by (category, display, rank) (housing_drift_feature_category_share{feature=\"phap_ly\",window=\"reference\"})",
               "refId": "A",
               "instant": true,
               "format": "table"
@@ -1904,7 +1907,8 @@ data:
                   "Time": true,
                   "Time 1": true,
                   "Time 2": true,
-                  "rank": true
+                  "rank": true,
+                  "category": true
                 },
                 "renameByName": {
                   "Value #A": "% of training listings",
@@ -1930,7 +1934,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "category"
+                  "options": "display"
                 },
                 "properties": [
                   {
@@ -1983,7 +1987,7 @@ data:
           },
           "options": {
             "orientation": "horizontal",
-            "xField": "category",
+            "xField": "display",
             "showValue": "always",
             "groupWidth": 0.75,
             "barWidth": 0.9,
@@ -3328,7 +3332,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (category, rank) (housing_drift_feature_category_share{feature=\"phuong_group\",window=\"reference\"})",
+              "expr": "max by (category, display, rank) (housing_drift_feature_category_share{feature=\"phuong_group\",window=\"reference\"})",
               "refId": "A",
               "instant": true,
               "format": "table"
@@ -3381,7 +3385,8 @@ data:
                   "Time": true,
                   "Time 1": true,
                   "Time 2": true,
-                  "rank": true
+                  "rank": true,
+                  "category": true
                 },
                 "renameByName": {
                   "Value #A": "% tin lúc train",
@@ -3407,7 +3412,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "category"
+                  "options": "display"
                 },
                 "properties": [
                   {
@@ -3460,7 +3465,7 @@ data:
           },
           "options": {
             "orientation": "horizontal",
-            "xField": "category",
+            "xField": "display",
             "showValue": "always",
             "groupWidth": 0.75,
             "barWidth": 0.9,
@@ -3499,7 +3504,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (category, rank) (housing_drift_feature_category_share{feature=\"du_an_group\",window=\"reference\"})",
+              "expr": "max by (category, display, rank) (housing_drift_feature_category_share{feature=\"du_an_group\",window=\"reference\"})",
               "refId": "A",
               "instant": true,
               "format": "table"
@@ -3552,7 +3557,8 @@ data:
                   "Time": true,
                   "Time 1": true,
                   "Time 2": true,
-                  "rank": true
+                  "rank": true,
+                  "category": true
                 },
                 "renameByName": {
                   "Value #A": "% tin lúc train",
@@ -3578,7 +3584,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "category"
+                  "options": "display"
                 },
                 "properties": [
                   {
@@ -3631,7 +3637,7 @@ data:
           },
           "options": {
             "orientation": "horizontal",
-            "xField": "category",
+            "xField": "display",
             "showValue": "always",
             "groupWidth": 0.75,
             "barWidth": 0.9,
@@ -3670,7 +3676,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (category, rank) (housing_drift_feature_category_share{feature=\"chu_dau_tu\",window=\"reference\"})",
+              "expr": "max by (category, display, rank) (housing_drift_feature_category_share{feature=\"chu_dau_tu\",window=\"reference\"})",
               "refId": "A",
               "instant": true,
               "format": "table"
@@ -3723,7 +3729,8 @@ data:
                   "Time": true,
                   "Time 1": true,
                   "Time 2": true,
-                  "rank": true
+                  "rank": true,
+                  "category": true
                 },
                 "renameByName": {
                   "Value #A": "% tin lúc train",
@@ -3749,7 +3756,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "category"
+                  "options": "display"
                 },
                 "properties": [
                   {
@@ -3802,7 +3809,7 @@ data:
           },
           "options": {
             "orientation": "horizontal",
-            "xField": "category",
+            "xField": "display",
             "showValue": "always",
             "groupWidth": 0.75,
             "barWidth": 0.9,
@@ -3841,7 +3848,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (category, rank) (housing_drift_feature_category_share{feature=\"phap_ly\",window=\"reference\"})",
+              "expr": "max by (category, display, rank) (housing_drift_feature_category_share{feature=\"phap_ly\",window=\"reference\"})",
               "refId": "A",
               "instant": true,
               "format": "table"
@@ -3894,7 +3901,8 @@ data:
                   "Time": true,
                   "Time 1": true,
                   "Time 2": true,
-                  "rank": true
+                  "rank": true,
+                  "category": true
                 },
                 "renameByName": {
                   "Value #A": "% tin lúc train",
@@ -3920,7 +3928,7 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "category"
+                  "options": "display"
                 },
                 "properties": [
                   {
@@ -3973,7 +3981,7 @@ data:
           },
           "options": {
             "orientation": "horizontal",
-            "xField": "category",
+            "xField": "display",
             "showValue": "always",
             "groupWidth": 0.75,
             "barWidth": 0.9,
