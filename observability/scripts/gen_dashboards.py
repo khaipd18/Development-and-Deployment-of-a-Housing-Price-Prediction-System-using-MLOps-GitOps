@@ -532,7 +532,8 @@ def distribution_chart(lang: str, feature: str, x: int, y: int) -> dict:
     t = TEXT[lang]
     metric = "housing_drift_feature_category_share"
     targets = [
-        _instant_table(f'max by (category, rank) ({metric}{{feature="{feature}",window="reference"}})', "A"),
+        # `display` = tên có dấu (dự án), `category` = khoá; trục hiện display, nối hai truy vấn theo khoá.
+        _instant_table(f'max by (category, display, rank) ({metric}{{feature="{feature}",window="reference"}})', "A"),
         _instant_table(f'max by (category) ({metric}{{feature="{feature}",window="current"}})', "B"),
     ]
     return {
@@ -545,14 +546,14 @@ def distribution_chart(lang: str, feature: str, x: int, y: int) -> dict:
                 {"targetField": "rank", "destinationType": "number"}]}},
             {"id": "sortBy", "options": {"sort": [{"field": "rank", "desc": False}]}},
             {"id": "organize", "options": {
-                "excludeByName": {"Time": True, "Time 1": True, "Time 2": True, "rank": True},
+                "excludeByName": {"Time": True, "Time 1": True, "Time 2": True, "rank": True, "category": True},
                 "renameByName": {"Value #A": t["dist.train"], "Value #B": t["dist.new"]}}},
         ],
         "fieldConfig": {"defaults": {
             "unit": "percentunit", "decimals": 1, "min": 0,
             "custom": {"fillOpacity": 85, "lineWidth": 0, "gradientMode": "none", "axisPlacement": "auto"},
         }, "overrides": [
-            {"matcher": {"id": "byName", "options": "category"},
+            {"matcher": {"id": "byName", "options": "display"},
              "properties": [{"id": "mappings", "value": [{"type": "value", "options": {
                  "__rest__": {"text": t["dist.rest"], "index": 0}}}]}]},
             {"matcher": {"id": "byName", "options": t["dist.train"]},
@@ -560,7 +561,7 @@ def distribution_chart(lang: str, feature: str, x: int, y: int) -> dict:
             {"matcher": {"id": "byName", "options": t["dist.new"]},
              "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "#FF9830"}}]},
         ]},
-        "options": {"orientation": "horizontal", "xField": "category", "showValue": "always",
+        "options": {"orientation": "horizontal", "xField": "display", "showValue": "always",
                     "groupWidth": 0.75, "barWidth": 0.9, "xTickLabelMaxLength": 24,
                     "legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
                     "tooltip": {"mode": "multi", "sort": "none"}, "text": {"valueSize": 11}},
