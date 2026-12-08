@@ -1,0 +1,52 @@
+# external-dns — tự tạo bản ghi alias <host>.aanit.online -> ALB trong Route 53.
+#
+# Vì sao cần: hostname ALB do aws-load-balancer-controller sinh ra và ĐỔI mỗi lần dựng lại
+# cụm (apply-demo-rồi-destroy), nên Terraform không ghi bản ghi DNS trước được. external-dns
+# đọc `spec.rules[].host` của các Ingress và giữ bản ghi khớp với ALB hiện tại.
+#
+# An toàn:
+#   • domainFilters chỉ cho đụng zone aanit.online; role IRSA (Terraform domain.tf) cũng chỉ
+#     có quyền ghi vào đúng zone đó.
+#   • policy sync + txtOwnerId: chỉ xoá bản ghi do CHÍNH nó tạo (đánh dấu bằng bản ghi TXT),
+#     không động vào bản ghi người khác tạo tay trong zone (MX, xác thực cert ACM...).
+#   • Teardown: xoá Ingress (bước 6b) thì external-dns xoá luôn bản ghi tương ứng, miễn là
+#     nó còn chạy lúc đó — giống aws-load-balancer-controller.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: external-dns
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://kubernetes-sigs.github.io/external-dns/
+    chart: external-dns
+    targetRevision: 1.24.0
+    helm:
+      releaseName: external-dns
+      values: |
+        provider:
+          name: aws
+        env:
+          - name: AWS_DEFAULT_REGION
+            value: ap-southeast-1
+        serviceAccount:
+          create: true
+          name: external-dns
+          annotations:
+            eks.amazonaws.com/role-arn: arn:aws:iam::090885120487:role/housing-mlops-external-dns-irsa
+        sources: [ingress]
+        domainFilters: [aanit.online]
+        policy: sync
+        registry: txt
+        txtOwnerId: housing-mlops-eks
+        interval: 1m
+        resources:
+          requests: {cpu: 10m, memory: 64Mi}
+          limits:   {cpu: 100m, memory: 128Mi}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: external-dns
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true]

@@ -1,0 +1,4 @@
+# Tên miền của môi trường prod trên ALB chung (xem app/base/ingress.yaml)
+- op: add
+  path: /spec/rules/0/host
+  value: housing.aanit.online

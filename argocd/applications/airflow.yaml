@@ -165,8 +165,12 @@ spec:
               alb.ingress.kubernetes.io/target-type: ip
               alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
               alb.ingress.kubernetes.io/ssl-redirect: '443'
-              alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:ap-southeast-1:090885120487:certificate/62b47cac-ad25-4b1a-a40b-265b08f94b8d"
+              alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:ap-southeast-1:090885120487:certificate/fb4921b5-7e17-4c5d-b5c2-41a435409efb"
               alb.ingress.kubernetes.io/healthcheck-path: /health
+              # ALB chung (IngressGroup housing-platform), tách theo tên miền.
+              alb.ingress.kubernetes.io/group.name: housing-platform
+            hosts:
+              - name: airflow.aanit.online
             path: /
             pathType: Prefix
 

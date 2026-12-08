@@ -126,16 +126,15 @@ metadata:
     # Cert self-signed trong ACM (output Terraform ingress_acm_certificate_arn). Ghi
     # thẳng ARN vì cert không bị destroy; để placeholder thì selfHeal ghi đè bản
     # bootstrap patch và listener HTTPS không tạo được.
-    alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:ap-southeast-1:090885120487:certificate/62b47cac-ad25-4b1a-a40b-265b08f94b8d"
+    alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:ap-southeast-1:090885120487:certificate/fb4921b5-7e17-4c5d-b5c2-41a435409efb"
     alb.ingress.kubernetes.io/healthcheck-path: /health
-    # Chung ALB với Grafana (/grafana, order 10). "/" của MLflow bắt mọi đường dẫn nên phải
-    # xếp SAU (order 20). Đổi annotation cấp load balancer ở đây thì đổi cả bên Grafana
-    # (argocd/infrastructure/observability.yaml).
+    # ALB chung (IngressGroup housing-platform), tách theo tên miền mlflow.aanit.online.
+    # Annotation cấp load balancer phải giống hệt app/base/ingress.yaml.
     alb.ingress.kubernetes.io/group.name: housing-platform
-    alb.ingress.kubernetes.io/group.order: "20"
 spec:
   rules:
-    - http:
+    - host: mlflow.aanit.online
+      http:
         paths:
           - path: /
             pathType: Prefix

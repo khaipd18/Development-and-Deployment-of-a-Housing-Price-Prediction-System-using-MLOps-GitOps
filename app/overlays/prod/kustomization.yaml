@@ -24,6 +24,11 @@ helmCharts:
       - web/values-prod.yaml
 
 patches:
+  - path: ingress-host-patch.yaml
+    target:
+      group: networking.k8s.io
+      kind: Ingress
+      name: housing-ingress
   - path: rollout-api-patch.yaml
     target:
       group: argoproj.io     
