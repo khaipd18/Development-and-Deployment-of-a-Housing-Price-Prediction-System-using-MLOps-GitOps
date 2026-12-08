@@ -48,6 +48,13 @@ spec:
             # thì ai có đường dẫn cũng tạo/xoá run và ghi vào S3. /health vẫn mở (health
             # check của ALB và probe dưới đây không cần mật khẩu).
             - "--app-name=basic-auth"
+            # MLflow 3.x mặc định chạy bằng uvicorn (ASGI), nhưng app basic-auth là Flask
+            # (WSGI): mọi request, kể cả /health, trả 500 "Flask.__call__() missing
+            # 'start_response'" (đo được trên cụm 08/12/2026). Truyền --gunicorn-opts là cách
+            # MLflow chọn gunicorn (có sẵn trong ảnh). 2 worker: 4 worker mặc định dễ vượt
+            # limit 1Gi — MLflow 3.x từng bị OOMKilled ở 512Mi.
+            - "--gunicorn-opts=--timeout 120"
+            - "--workers=2"
           env:
             # File ini chứa admin + database_uri (database mlflow_auth trên RDS) — MLflow
             # 3.3.1 chỉ đọc tài khoản admin từ file này. Secret do bootstrap_platform.sh sinh.
