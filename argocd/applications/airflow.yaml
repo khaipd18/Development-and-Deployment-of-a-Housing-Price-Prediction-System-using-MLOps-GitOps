@@ -130,17 +130,24 @@ spec:
           - name: S3_BUCKET_ARTIFACTS
             value: "kltn-hcm-mlops-artifacts"
 
-        # Tài khoản đăng nhập UI (demo)
+        # MLflow bật basic-auth: DAG hcm_ct ghi run phải kèm tài khoản. Secret mlflow-client do
+        # bootstrap_platform.sh chép từ mlflow-auth; MLflow client đọc hai biến này.
+        secret:
+          - envName: MLFLOW_TRACKING_USERNAME
+            secretName: mlflow-client
+            secretKey: username
+          - envName: MLFLOW_TRACKING_PASSWORD
+            secretName: mlflow-client
+            secretKey: password
         webserver:
           serviceAccount:
             create: false
             name: airflow
+          # KHÔNG tạo user từ values: mật khẩu sẽ nằm trong Git, mà UI mở qua ALB với quyền
+          # Admin (chạy DAG đẩy dữ liệu lên S3, promote model). User `admin` do
+          # bootstrap_platform.sh tạo với mật khẩu ngẫu nhiên trong Secret airflow-admin.
           defaultUser:
-            enabled: true
-            username: admin
-            password: admin
-            role: Admin
-            email: admin@example.com
+            enabled: false
           service:
             type: ClusterIP
 
