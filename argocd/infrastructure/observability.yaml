@@ -44,7 +44,44 @@ spec:
             kubeSchedulerRecording: false
             etcd: false
         grafana:
-          adminPassword: admin          # cụm tạm, không public; đổi nếu để chạy lâu
+          # Grafana mở ra internet qua ALB (Ingress dưới đây), nên mật khẩu KHÔNG nằm trong Git:
+          # Secret `grafana-admin` do scripts/bootstrap_platform.sh (repo chính) sinh ngẫu
+          # nhiên. Thiếu Secret thì pod Grafana không khởi động; chạy bootstrap là xong.
+          admin:
+            existingSecret: grafana-admin
+            userKey: admin-user
+            passwordKey: admin-password
+          grafana.ini:
+            # Phục vụ ở https://<ALB>/grafana: ALB chỉ có DNS tự sinh, không có tên miền để
+            # tách theo host, nên Grafana và MLflow tách theo đường dẫn trên cùng một ALB.
+            server:
+              root_url: "%(protocol)s://%(domain)s/grafana/"
+              serve_from_sub_path: true
+            auth.anonymous:
+              enabled: false
+            users:
+              allow_sign_up: false
+          ingress:
+            enabled: true
+            ingressClassName: alb
+            path: /grafana
+            pathType: Prefix
+            hosts: []                   # không có tên miền: rule không có host
+            annotations:
+              # Dùng CHUNG ALB với MLflow (IngressGroup `housing-platform`), không thêm ALB:
+              # https://docs.aws.amazon.com/eks/latest/userguide/alb-ingress.html
+              # Các annotation cấp load balancer (scheme, listener, cert) phải giống hệt
+              # Ingress MLflow, nếu không controller báo xung đột và không dựng ALB.
+              alb.ingress.kubernetes.io/group.name: housing-platform
+              # Thứ tự rule: /grafana (10) phải được xét TRƯỚC "/" của MLflow (20), nếu
+              # không mọi request rơi vào MLflow. Mỗi Ingress trong nhóm cần số riêng.
+              alb.ingress.kubernetes.io/group.order: "10"
+              alb.ingress.kubernetes.io/scheme: internet-facing
+              alb.ingress.kubernetes.io/target-type: ip
+              alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+              alb.ingress.kubernetes.io/ssl-redirect: '443'
+              alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:ap-southeast-1:090885120487:certificate/62b47cac-ad25-4b1a-a40b-265b08f94b8d"
+              alb.ingress.kubernetes.io/healthcheck-path: /grafana/api/health
           persistence:
             enabled: false
           sidecar:
