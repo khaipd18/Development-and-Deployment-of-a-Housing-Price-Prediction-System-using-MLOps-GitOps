@@ -43,7 +43,21 @@ spec:
             - "--backend-store-uri=$(MLFLOW_BACKEND_STORE_URI)"
             - "--default-artifact-root=s3://kltn-hcm-mlops-artifacts/mlflow"
             - "--serve-artifacts"
+            # Đăng nhập sẵn có của MLflow: MLflow mở qua ALB, mà --serve-artifacts cho phép
+            # tải file lên/xuống bucket artifacts bằng quyền IRSA của pod. Không đăng nhập
+            # thì ai có đường dẫn cũng tạo/xoá run và ghi vào S3. /health vẫn mở (health
+            # check của ALB và probe dưới đây không cần mật khẩu).
+            - "--app-name=basic-auth"
           env:
+            # File ini chứa admin + database_uri (database mlflow_auth trên RDS) — MLflow
+            # 3.3.1 chỉ đọc tài khoản admin từ file này. Secret do bootstrap_platform.sh sinh.
+            - name: MLFLOW_AUTH_CONFIG_PATH
+              value: /etc/mlflow-auth/basic_auth.ini
+            - name: MLFLOW_FLASK_SERVER_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mlflow-auth
+                  key: flask-secret-key
             - name: MLFLOW_BACKEND_STORE_URI
               valueFrom:
                 secretKeyRef:
@@ -51,6 +65,10 @@ spec:
                   key: uri
             - name: AWS_DEFAULT_REGION
               value: "ap-southeast-1"
+          volumeMounts:
+            - name: mlflow-auth
+              mountPath: /etc/mlflow-auth
+              readOnly: true
           ports:
             - containerPort: 5000
           readinessProbe:
@@ -68,6 +86,13 @@ spec:
           resources:
             requests: { cpu: "100m", memory: "512Mi" }
             limits: { cpu: "500m", memory: "1Gi" }
+      volumes:
+        - name: mlflow-auth
+          secret:
+            secretName: mlflow-auth
+            items:
+              - key: basic_auth.ini
+                path: basic_auth.ini
 ---
 apiVersion: v1
 kind: Service
