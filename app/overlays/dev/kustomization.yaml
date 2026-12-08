@@ -19,3 +19,10 @@ helmCharts:
     valuesFile: ../../base/web/values.yaml
     additionalValuesFiles:
       - web/values-dev.yaml
+
+patches:
+  - path: ingress-host-patch.yaml
+    target:
+      group: networking.k8s.io
+      kind: Ingress
+      name: housing-ingress

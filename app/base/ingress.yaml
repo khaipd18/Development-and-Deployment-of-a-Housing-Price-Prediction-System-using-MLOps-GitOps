@@ -3,12 +3,17 @@ kind: Ingress
 metadata:
   name: housing-ingress
   annotations:
+    # Cả 5 Ingress (web dev/prod, Grafana, MLflow, Airflow) dùng CHUNG một ALB, tách theo
+    # tên miền <x>.aanit.online. Annotation cấp load balancer (scheme, listener, cert) phải
+    # giống hệt nhau ở cả 5 nơi, nếu không controller báo xung đột. Host do overlay vá
+    # (housing / housing-dev); external-dns tự tạo bản ghi DNS trỏ về ALB.
+    alb.ingress.kubernetes.io/group.name: housing-platform
     alb.ingress.kubernetes.io/scheme: internet-facing
-    
     alb.ingress.kubernetes.io/target-type: ip
-    
-    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}]'
-    
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: '443'
+    # Cert ACM công khai *.aanit.online (Terraform domain.tf, output domain_certificate_arn)
+    alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:ap-southeast-1:090885120487:certificate/fb4921b5-7e17-4c5d-b5c2-41a435409efb"
     alb.ingress.kubernetes.io/target-group-attributes: stickiness.enabled=true,stickiness.lb_cookie.duration_seconds=86400
 
 spec:

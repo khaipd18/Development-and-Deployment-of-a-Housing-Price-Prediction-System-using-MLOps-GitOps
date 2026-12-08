@@ -52,11 +52,8 @@ spec:
             userKey: admin-user
             passwordKey: admin-password
           grafana.ini:
-            # Phục vụ ở https://<ALB>/grafana: ALB chỉ có DNS tự sinh, không có tên miền để
-            # tách theo host, nên Grafana và MLflow tách theo đường dẫn trên cùng một ALB.
             server:
-              root_url: "%(protocol)s://%(domain)s/grafana/"
-              serve_from_sub_path: true
+              root_url: https://grafana.aanit.online/
             auth.anonymous:
               enabled: false
             users:
@@ -64,24 +61,20 @@ spec:
           ingress:
             enabled: true
             ingressClassName: alb
-            path: /grafana
+            hosts: [grafana.aanit.online]
+            path: /
             pathType: Prefix
-            hosts: []                   # không có tên miền: rule không có host
             annotations:
-              # Dùng CHUNG ALB với MLflow (IngressGroup `housing-platform`), không thêm ALB:
+              # ALB CHUNG với web/MLflow/Airflow (IngressGroup housing-platform), tách theo tên
+              # miền. Annotation cấp load balancer phải giống hệt app/base/ingress.yaml.
               # https://docs.aws.amazon.com/eks/latest/userguide/alb-ingress.html
-              # Các annotation cấp load balancer (scheme, listener, cert) phải giống hệt
-              # Ingress MLflow, nếu không controller báo xung đột và không dựng ALB.
               alb.ingress.kubernetes.io/group.name: housing-platform
-              # Thứ tự rule: /grafana (10) phải được xét TRƯỚC "/" của MLflow (20), nếu
-              # không mọi request rơi vào MLflow. Mỗi Ingress trong nhóm cần số riêng.
-              alb.ingress.kubernetes.io/group.order: "10"
               alb.ingress.kubernetes.io/scheme: internet-facing
               alb.ingress.kubernetes.io/target-type: ip
               alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
               alb.ingress.kubernetes.io/ssl-redirect: '443'
-              alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:ap-southeast-1:090885120487:certificate/62b47cac-ad25-4b1a-a40b-265b08f94b8d"
-              alb.ingress.kubernetes.io/healthcheck-path: /grafana/api/health
+              alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:ap-southeast-1:090885120487:certificate/fb4921b5-7e17-4c5d-b5c2-41a435409efb"
+              alb.ingress.kubernetes.io/healthcheck-path: /api/health
           persistence:
             enabled: false
           sidecar:
