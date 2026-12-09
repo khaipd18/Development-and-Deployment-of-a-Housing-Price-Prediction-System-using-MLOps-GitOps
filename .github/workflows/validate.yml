@@ -42,6 +42,14 @@ jobs:
                   -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}.json'
           done
 
+      # Hạ tầng nền ngoài app/: app vận hành (kustomize) và MLflow (manifest thuần).
+      - name: Render + validate platform
+        run: |
+          set -euo pipefail
+          kustomize build platform/ops \
+            | kubeconform -strict -summary -ignore-missing-schemas -schema-location default
+          kubeconform -strict -summary -ignore-missing-schemas -schema-location default platform/mlflow/*.yaml
+
       # Manifest ngoài app/overlays trước đây KHÔNG được kiểm gì cả: Application của
       # ArgoCD, ServiceMonitor, PrometheusRule, ConfigMap dashboard. Gõ sai ở đó chỉ lộ
       # khi đã dựng cụm — tức là lúc đang tốn tiền. Kiểm luôn tại PR.
