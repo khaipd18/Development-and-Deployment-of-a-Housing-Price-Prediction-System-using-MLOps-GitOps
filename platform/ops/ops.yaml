@@ -1,0 +1,113 @@
+# App vận hành MLOps (src/ops_console ở repo chính) tại ops.aanit.online — CHỈ ĐỌC.
+#   - đọc S3 (dataset/drift/manifest/báo cáo) qua IRSA role housing-mlops-ops-irsa
+#     (Terraform platform_irsa.tf: chỉ Get/List đúng các prefix cần, Deny raw/db)
+#   - màn 5 gọi housing-api prod trong cụm cho ví dụ dự đoán; app không nạp model
+#   - đăng nhập HTTP Basic, tài khoản ở Secret ops-auth do bootstrap_platform.sh sinh
+#     (không nằm trong Git). Thiếu Secret thì pod không chạy; thiếu biến thì mọi trang 401.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ops
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: housing-ops
+  annotations:
+    eks.amazonaws.com/role-arn: "arn:aws:iam::090885120487:role/housing-mlops-ops-irsa"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: housing-ops
+  labels: { app: housing-ops }
+spec:
+  # Một bản là đủ: app nội bộ, mỗi pod giữ cache S3 riêng 5 phút.
+  replicas: 1
+  selector:
+    matchLabels: { app: housing-ops }
+  template:
+    metadata:
+      labels: { app: housing-ops }
+    spec:
+      serviceAccountName: housing-ops
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: housing-ops
+          image: housing-ops
+          ports:
+            - name: http
+              containerPort: 8100
+          env:
+            - name: OPS_USER
+              valueFrom: { secretKeyRef: { name: ops-auth, key: username } }
+            - name: OPS_PASSWORD
+              valueFrom: { secretKeyRef: { name: ops-auth, key: password } }
+            - name: HOUSING_API_URL
+              value: "http://housing-api.housing-prod.svc.cluster.local:8000"
+            - name: AWS_DEFAULT_REGION
+              value: "ap-southeast-1"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          # Đo ở máy: ~70Mi sau khi đọc hết S3 và trả đủ 6 màn.
+          resources:
+            requests: { cpu: "50m", memory: "128Mi" }
+            limits: { cpu: "500m", memory: "256Mi" }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: housing-ops
+spec:
+  selector: { app: housing-ops }
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: housing-ops
+  annotations:
+    # ALB chung (IngressGroup housing-platform). Annotation cấp load balancer phải giống
+    # hệt app/base/ingress.yaml, nếu không controller báo xung đột.
+    alb.ingress.kubernetes.io/group.name: housing-platform
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: '443'
+    alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:ap-southeast-1:090885120487:certificate/fb4921b5-7e17-4c5d-b5c2-41a435409efb"
+    # /healthz không cần đăng nhập; trang / trả 401 nên không dùng làm health check
+    alb.ingress.kubernetes.io/healthcheck-path: /healthz
+spec:
+  ingressClassName: alb
+  rules:
+    - host: ops.aanit.online
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: housing-ops
+                port:
+                  name: http

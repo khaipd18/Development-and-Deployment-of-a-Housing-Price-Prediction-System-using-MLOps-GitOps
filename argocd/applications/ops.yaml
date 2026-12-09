@@ -1,0 +1,23 @@
+# ArgoCD Application: app vận hành MLOps (platform/ops, kustomize ghim tag ảnh).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: housing-ops
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: 'https://github.com/khaipd18/Development-and-Deployment-of-a-Housing-Price-Prediction-System-using-MLOps-GitOps.git'
+    targetRevision: HEAD
+    path: platform/ops
+  destination:
+    server: 'https://kubernetes.default.svc'
+    namespace: ops
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

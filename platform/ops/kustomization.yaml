@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ops
+resources:
+  - ops.yaml
+# Tag ảnh do CI repo chính bump (job update-gitops-repo), giống api/web.
+images:
+  - name: housing-ops
+    newName: 090885120487.dkr.ecr.ap-southeast-1.amazonaws.com/housing-ops
+    newTag: c6b19a847dfa02c09fc6366f03ac03f1f497cfcf
