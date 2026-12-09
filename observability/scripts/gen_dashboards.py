@@ -705,9 +705,9 @@ CMP_TEXT = {
                             "LightGBM the most and MLP the least."),
         "cmp.baseline": "Baseline", "cmp.tuned": "Tuned",
         "cmp.score": "Accuracy and cost",
-        "cmp.score_desc": ("Accuracy columns are the tuned models. Gap = holdout MAPE − train MAPE (overfitting). Gap, fit time, predict time, size and gate "
-                           "are measured on the baseline run (the only run with timings). Each bar uses its own "
-                           "scale. Read along the row."),
+        "cmp.score_desc": ("All columns are the tuned models, the variant that was chosen. Gap = holdout MAPE − train MAPE (overfitting). "
+                           "Fit time, predict time and size were measured once, locally, when each tuned model was refit. "
+                           "Each bar uses its own scale. Read along the row."),
         "cmp.col_model": "Model", "cmp.col_mape": "MAPE %", "cmp.col_r2": "R²",
         "cmp.col_cv": "CV MAPE %", "cmp.col_cv_std": "CV ±", "cmp.col_gap": "Gap (pp)",
         "cmp.col_fit": "Fit (s)", "cmp.col_pred": "Predict (µs/row)", "cmp.col_size": "Size (MB)",
@@ -760,9 +760,9 @@ CMP_TEXT = {
                             "hơn. LightGBM được lợi nhiều nhất, MLP ít nhất."),
         "cmp.baseline": "Baseline", "cmp.tuned": "Tuned",
         "cmp.score": "Độ chính xác và chi phí",
-        "cmp.score_desc": ("Cột độ chính xác là bản tuned. Vênh = MAPE holdout − MAPE train (mức overfit). Vênh, thời gian train, thời gian dự đoán, kích "
-                           "thước và gate đo ở lần chạy baseline (lần duy nhất có đo thời gian). Mỗi thanh một "
-                           "thang riêng, đọc theo hàng."),
+        "cmp.score_desc": ("Mọi cột là bản tuned, đúng bản đã được chọn. Vênh = MAPE holdout − MAPE train (mức overfit). "
+                           "Thời gian train, thời gian dự đoán và kích thước đo một lần ở máy, lúc refit từng model tuned. "
+                           "Mỗi thanh một thang riêng, đọc theo hàng."),
         "cmp.col_model": "Model", "cmp.col_mape": "MAPE %", "cmp.col_r2": "R²",
         "cmp.col_cv": "CV MAPE %", "cmp.col_cv_std": "CV ±", "cmp.col_gap": "Vênh (điểm %)",
         "cmp.col_fit": "Train (s)", "cmp.col_pred": "Dự đoán (µs/dòng)", "cmp.col_size": "Kích thước (MB)",
