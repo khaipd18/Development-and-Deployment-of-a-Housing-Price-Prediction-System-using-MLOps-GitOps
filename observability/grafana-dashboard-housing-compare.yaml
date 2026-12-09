@@ -572,7 +572,7 @@ data:
         {
           "type": "table",
           "title": "Accuracy and cost",
-          "description": "Accuracy columns are the tuned models. Gap = holdout MAPE − train MAPE (overfitting). Gap, fit time, predict time, size and gate are measured on the baseline run (the only run with timings). Each bar uses its own scale. Read along the row.",
+          "description": "All columns are the tuned models, the variant that was chosen. Gap = holdout MAPE − train MAPE (overfitting). Fit time, predict time and size were measured once, locally, when each tuned model was refit. Each bar uses its own scale. Read along the row.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -3082,7 +3082,7 @@ data:
         {
           "type": "table",
           "title": "Độ chính xác và chi phí",
-          "description": "Cột độ chính xác là bản tuned. Vênh = MAPE holdout − MAPE train (mức overfit). Vênh, thời gian train, thời gian dự đoán, kích thước và gate đo ở lần chạy baseline (lần duy nhất có đo thời gian). Mỗi thanh một thang riêng, đọc theo hàng.",
+          "description": "Mọi cột là bản tuned, đúng bản đã được chọn. Vênh = MAPE holdout − MAPE train (mức overfit). Thời gian train, thời gian dự đoán và kích thước đo một lần ở máy, lúc refit từng model tuned. Mỗi thanh một thang riêng, đọc theo hàng.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
