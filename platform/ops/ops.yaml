@@ -64,10 +64,11 @@ spec:
             httpGet: { path: /healthz, port: http }
             initialDelaySeconds: 15
             periodSeconds: 30
-          # Đo ở máy: ~70Mi sau khi đọc hết S3 và trả đủ 6 màn.
+          # Đo ở máy: ~70Mi sau khi đọc hết S3 và trả đủ 6 màn; ~150Mi sau khi so sánh phiên bản
+          # dataset và dựng hồ sơ nhãn (parse CSV vài MB/bản, giữ tối đa 2 bản). Dư ~2,5 lần.
           resources:
-            requests: { cpu: "50m", memory: "128Mi" }
-            limits: { cpu: "500m", memory: "256Mi" }
+            requests: { cpu: "50m", memory: "192Mi" }
+            limits: { cpu: "500m", memory: "384Mi" }
       volumes:
         - name: tmp
           emptyDir: {}
