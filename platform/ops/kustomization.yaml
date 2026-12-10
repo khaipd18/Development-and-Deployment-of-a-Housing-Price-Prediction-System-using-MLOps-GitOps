@@ -7,4 +7,4 @@ resources:
 images:
   - name: housing-ops
     newName: 090885120487.dkr.ecr.ap-southeast-1.amazonaws.com/housing-ops
-    newTag: ba69d2212cc7e58dd0300a54021d0e18e3364cde
+    newTag: 0cef618192135bfd6fd5ed5495a63d9cb66eb339
