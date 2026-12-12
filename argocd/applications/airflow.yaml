@@ -24,12 +24,14 @@ spec:
       values: |
         executor: "KubernetesExecutor"
 
-        # Ảnh tùy biến (build từ docker/Dockerfile.airflow, push ECR)
+        # Ảnh tùy biến (build từ docker/Dockerfile.airflow, push ECR). Tag = commit, do workflow
+        # airflow-image.yml của repo app ghi vào dòng ngay dưới `repository:` (giữ nguyên thứ tự
+        # hai dòng này). Trước 12/12/2026 dùng `latest` gắn tay, và DAG đã chạy ảnh cũ vì quên gắn.
         images:
           airflow:
             repository: 090885120487.dkr.ecr.ap-southeast-1.amazonaws.com/housing-airflow
-            tag: latest
-            pullPolicy: Always
+            tag: "0be7b63fb9a5d7da885133987b2c5fb23471103f"
+            pullPolicy: IfNotPresent
 
         # DAG bake sẵn trong ảnh -> tắt gitSync & persistence
         dags:
