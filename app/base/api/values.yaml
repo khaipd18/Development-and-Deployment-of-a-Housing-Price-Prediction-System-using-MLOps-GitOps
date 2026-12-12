@@ -6,6 +6,12 @@ replicaCount: 2
 serviceAccount:
   create: true
   name: "housing-api"
+  # IRSA (repo app: terraform/platform_irsa.tf, role housing-mlops-api-irsa): API ghi nhật ký dự
+  # đoán theo lô vào s3://kltn-hcm-mlops-artifacts/serving/predictions/ (chỉ PutObject prefix đó)
+  # và đọc drift/latest.json. Có annotation này thì SDK dùng role này thay cho node role.
+  # Role phải có trước (terraform apply) rồi Argo CD mới sync, nếu không pod không lấy được credential.
+  annotations:
+    eks.amazonaws.com/role-arn: "arn:aws:iam::090885120487:role/housing-mlops-api-irsa"
 
 podSecurityContext:
   runAsUser: 1000
@@ -41,7 +47,9 @@ env:
   # pod phát housing_drift_detected 0 và last_detection_timestamp 0 trong khi tín hiệu
   # trên S3 là no_drift có timestamp thật. Dashboard và alert sẽ im lặng mà không ai
   # biết là do thiếu cấu hình.
-  # Quyền: node role có AmazonS3ReadOnlyAccess nên pod đọc được, không cần IRSA riêng.
+  # Quyền: từ khi ghi nhật ký dự đoán, pod dùng IRSA role housing-mlops-api-irsa (xem
+  # serviceAccount ở trên) chứ không còn dựa vào node role.
+  # Cờ này cũng bật việc đẩy nhật ký dự đoán lên S3 (src/hcm_pipeline/serving/prediction_log.py).
   HCM_S3_PUSH: "1"
 
 resources:
