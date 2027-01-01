@@ -22,4 +22,4 @@ resources:
     cpu: 200m
     memory: 256Mi
 image:
-  tag: c9490f681dc4db7b13920c52644871711c981e0c
+  tag: 3475f21abfeba1798f5af4a86efb759fe0c42e17
