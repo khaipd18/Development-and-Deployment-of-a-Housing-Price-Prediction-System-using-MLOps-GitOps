@@ -23,7 +23,18 @@ autoscaling:
   targetApiVersion: argoproj.io/v1alpha1
   targetKind: Rollout
   minReplicas: 3
-  maxReplicas: 8
+  # 12 (trước là 8). Lần đo tải ở 300 VU: 8 pod đều chạm CPU ~125% request, HPA muốn
+  # 15–17 pod nhưng bị chặn ở 8, p95 1,48 s. Node group nâng lên tối đa 6 node (repo
+  # chính, terraform/variables.tf) nên 12 pod vẫn xếp đủ. Dung lượng 6 × t3.medium:
+  #   - CPU allocatable 6 × 1930m = 11 580m (2000m trừ 70m kube-reserved).
+  #   - Request cộng từ repo này, lúc đủ 12 pod: ~8 000m (API 12 × 500m = 6 000m, còn lại
+  #     là web, dev, mlflow, ops, controller, Prometheus, CoreDNS, kube-proxy, aws-node)
+  #     = ~69%; thêm 3 pod surge khi canary (maxSurge 25%) = ~82%.
+  #   - Pod: 17/node × 6 = 102 chỗ; cần ~74 (24 pod DaemonSet + ~50 pod khác).
+  # Chart không khai báo request (Airflow, Argo CD, Grafana, Loki...) không giữ CPU khi
+  # xếp lịch nhưng vẫn tính vào 17 pod/node. Số trên là ước tính từ manifest, phải đo
+  # lại bằng `kubectl describe nodes` khi dựng cụm.
+  maxReplicas: 12
   targetCPUUtilizationPercentage: 60
   behavior:
     scaleUp:
