@@ -30,7 +30,7 @@ spec:
         images:
           airflow:
             repository: 090885120487.dkr.ecr.ap-southeast-1.amazonaws.com/housing-airflow
-            tag: "577e9f8405a7eb9df79c92fbb4cb962c3bdf5548"
+            tag: "8982fb9fbc9ddf7feab9f1880ee66f342ef4dad6"
             pullPolicy: IfNotPresent
 
         # DAG bake sẵn trong ảnh -> tắt gitSync & persistence
