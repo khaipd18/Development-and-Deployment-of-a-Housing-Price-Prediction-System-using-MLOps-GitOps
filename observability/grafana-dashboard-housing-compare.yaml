@@ -1,5 +1,6 @@
 # Dashboard Grafana so sánh 6 mô hình theo thời gian (XGBoost, LightGBM, CatBoost, MLP, LSTM,
-# FT-Transformer), hai bản EN/VI. Mỗi mô hình dùng bản có CV MAPE thấp hơn (nhãn selected="1").
+# FT-Transformer), hai bản EN/VI, chỉ hiện những gì Bảng 4.3 của khoá luận trình bày. Mỗi mô hình dùng
+# bản có CV MAPE thấp hơn (nhãn selected="1").
 #
 # Số là kết quả THÍ NGHIỆM OFFLINE (docs/model-comparison ở repo chính), API đọc file
 # serving/model_comparison.json và xuất thành metric housing_model_*. Số tĩnh: mọi panel là
@@ -70,7 +71,7 @@ data:
           "transparent": true,
           "options": {
             "mode": "markdown",
-            "content": "**Offline experiment, not the live model.** Six models (XGBoost, LightGBM, CatBoost, MLP, LSTM, FT-Transformer) trained on listings before 01/12/2026, tuned with time-based CV and scored on the December test set. Each model uses the variant (default or tuned) with the lower CV MAPE. Numbers come from `docs/model-comparison` and do not change with the time range; the served model's own metrics are on `GET /model`."
+            "content": "**Offline experiment (thesis Table 4.3), not the live model.** Six models trained on listings before 01/12/2026 and scored on the December test set. The live model's metrics are on `GET /model`."
           },
           "fieldConfig": {
             "defaults": {
@@ -81,8 +82,8 @@ data:
         },
         {
           "type": "stat",
-          "title": "Experiment date",
-          "description": "When the final fit of the six models finished.",
+          "title": "Chosen model",
+          "description": "Lowest CV MAPE of the six.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -90,60 +91,7 @@ data:
           "gridPos": {
             "x": 0,
             "y": 2,
-            "w": 3,
-            "h": 4
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max(housing_model_comparison_info)",
-              "refId": "A",
-              "instant": true
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "fixed",
-                "fixedColor": "text"
-              },
-              "unit": "time:DD/MM/YYYY",
-              "noValue": "No data"
-            },
-            "overrides": []
-          },
-          "options": {
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "colorMode": "none",
-            "graphMode": "none",
-            "textMode": "value",
-            "justifyMode": "center",
-            "text": {
-              "valueSize": 26
-            }
-          }
-        },
-        {
-          "type": "stat",
-          "title": "Chosen model",
-          "description": "Lowest CV MAPE of the six (role `preferred`).",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 3,
-            "y": 2,
-            "w": 3,
+            "w": 5,
             "h": 4
           },
           "targets": [
@@ -188,15 +136,15 @@ data:
         {
           "type": "stat",
           "title": "Test MAPE",
-          "description": "Test MAPE",
+          "description": "MAPE of the chosen model on the December test set.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
           "gridPos": {
-            "x": 6,
+            "x": 5,
             "y": 2,
-            "w": 3,
+            "w": 4,
             "h": 4
           },
           "targets": [
@@ -241,8 +189,8 @@ data:
         },
         {
           "type": "stat",
-          "title": "Test R²",
-          "description": "Test R²",
+          "title": "Non-ML baseline",
+          "description": "The project's median price per m² × floor area. The eval gate (MAPE ≤ 12.1%, RMSE ≤ 1.25, R² ≥ 0.878) is set from it: a model must beat it to be promoted.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -250,113 +198,7 @@ data:
           "gridPos": {
             "x": 9,
             "y": 2,
-            "w": 3,
-            "h": 4
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max(housing_model_score{chosen=\"1\",metric=\"holdout_r2\"})",
-              "refId": "A",
-              "instant": true
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "fixed",
-                "fixedColor": "text"
-              },
-              "decimals": 3,
-              "noValue": "No data"
-            },
-            "overrides": []
-          },
-          "options": {
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "colorMode": "none",
-            "graphMode": "none",
-            "textMode": "value",
-            "justifyMode": "center",
-            "text": {
-              "valueSize": 26
-            }
-          }
-        },
-        {
-          "type": "stat",
-          "title": "Test set",
-          "description": "Listings from 01/12/2026 on. Every model is scored on these exact rows, so the comparison is paired.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 12,
-            "y": 2,
-            "w": 3,
-            "h": 4
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (holdout_rows) (housing_model_comparison_info)",
-              "refId": "A",
-              "legendFormat": "{{holdout_rows}} rows",
-              "instant": true
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "fixed",
-                "fixedColor": "text"
-              },
-              "noValue": "No data"
-            },
-            "overrides": []
-          },
-          "options": {
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "colorMode": "none",
-            "graphMode": "none",
-            "textMode": "name",
-            "justifyMode": "center",
-            "text": {
-              "valueSize": 26
-            }
-          }
-        },
-        {
-          "type": "stat",
-          "title": "Non-ML baseline",
-          "description": "MAPE of the best rule without ML: the project's median price per m² × floor area. The eval gate (MAPE ≤ 12.1%, RMSE ≤ 1.25, R² ≥ 0.878) is set from it.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 15,
-            "y": 2,
-            "w": 3,
+            "w": 5,
             "h": 4
           },
           "targets": [
@@ -401,8 +243,61 @@ data:
         },
         {
           "type": "stat",
-          "title": "XGBoost vs LightGBM (95% CI)",
-          "description": "Paired bootstrap (10,000 resamples) of the test MAPE difference. A tie means the 95% interval contains 0: the gap is too small to call a winner, so the choice rests on CV.",
+          "title": "Test set",
+          "description": "Listings from 01/12/2026 on, never seen in training or tuning.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "gridPos": {
+            "x": 14,
+            "y": 2,
+            "w": 4,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max by (holdout_rows) (housing_model_comparison_info)",
+              "refId": "A",
+              "legendFormat": "{{holdout_rows}} rows",
+              "instant": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "text"
+              },
+              "noValue": "No data"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "none",
+            "graphMode": "none",
+            "textMode": "name",
+            "justifyMode": "center",
+            "text": {
+              "valueSize": 26
+            }
+          }
+        },
+        {
+          "type": "stat",
+          "title": "XGBoost vs LightGBM",
+          "description": "Paired bootstrap, 10,000 resamples: the 95% interval of the MAPE difference is [−0.10; +0.36] points and contains 0, so the two are tied. The choice rests on CV MAPE.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -480,8 +375,8 @@ data:
         },
         {
           "type": "barchart",
-          "title": "CV MAPE: default → tuned",
-          "description": "Same model, default settings vs Optuna (20 trials, time-based 5-fold CV). The lower bar is the variant used. Tuning helped LSTM and LightGBM most; for MLP it made CV slightly worse, so MLP keeps its defaults.",
+          "title": "Test MAPE by model",
+          "description": "Lower is better. Dashed line = eval gate (12.1%, the non-ML baseline). Red = fails the gate.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -489,8 +384,8 @@ data:
           "gridPos": {
             "x": 0,
             "y": 6,
-            "w": 9,
-            "h": 13
+            "w": 10,
+            "h": 10
           },
           "targets": [
             {
@@ -498,36 +393,19 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (display) (housing_model_score{variant=\"baseline\",metric=\"cv_mape_mean\"})",
+              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"holdout_mape\"})",
               "refId": "A",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (display) (housing_model_score{variant=\"tuned\",metric=\"cv_mape_mean\"})",
-              "refId": "B",
               "instant": true,
               "format": "table"
             }
           ],
           "transformations": [
             {
-              "id": "joinByField",
-              "options": {
-                "byField": "display",
-                "mode": "outer"
-              }
-            },
-            {
               "id": "sortBy",
               "options": {
                 "sort": [
                   {
-                    "field": "Value #B",
+                    "field": "Value",
                     "desc": false
                   }
                 ]
@@ -537,8 +415,7 @@ data:
               "id": "organize",
               "options": {
                 "renameByName": {
-                  "Value #A": "Default",
-                  "Value #B": "Tuned"
+                  "Value": "MAPE %"
                 },
                 "excludeByName": {
                   "Time": true,
@@ -560,46 +437,34 @@ data:
               "unit": "percent",
               "decimals": 2,
               "min": 0,
+              "max": 15,
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#338ced",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 12.1
+                  }
+                ]
+              },
               "custom": {
                 "fillOpacity": 90,
                 "lineWidth": 0,
                 "gradientMode": "none",
-                "axisSoftMax": 17,
-                "axisLabel": "CV MAPE %"
+                "thresholdsStyle": {
+                  "mode": "dashed"
+                }
               },
               "noValue": "No data"
             },
             "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Default"
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#4f6f99"
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Tuned"
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#338ced"
-                    }
-                  }
-                ]
-              },
               {
                 "matcher": {
                   "id": "byName",
@@ -629,36 +494,35 @@ data:
             "orientation": "horizontal",
             "xField": "display",
             "showValue": "always",
-            "groupWidth": 0.75,
-            "barWidth": 0.92,
+            "colorByField": "MAPE %",
+            "barWidth": 0.6,
             "barRadius": 0.1,
-            "stacking": "none",
             "legend": {
+              "showLegend": false,
               "displayMode": "list",
-              "placement": "bottom",
-              "showLegend": true
+              "placement": "bottom"
             },
             "tooltip": {
-              "mode": "multi",
+              "mode": "single",
               "sort": "none"
             },
             "text": {
-              "valueSize": 12
+              "valueSize": 13
             }
           }
         },
         {
           "type": "table",
-          "title": "Accuracy and cost",
-          "description": "Each row is the variant the model uses. Gap = test MAPE − train MAPE (overfitting). Fit time, predict time and size were measured once on a 4-thread CPU. The gate column checks all three eval-gate thresholds. Red MAPE = worse than the non-ML baseline.",
+          "title": "Accuracy and training time",
+          "description": "Each model uses the variant (default or tuned) with the lower CV MAPE. Train time is one fit on a 4-thread CPU.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
           "gridPos": {
-            "x": 0,
-            "y": 19,
-            "w": 24,
+            "x": 10,
+            "y": 6,
+            "w": 14,
             "h": 10
           },
           "targets": [
@@ -667,7 +531,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"holdout_mape\"})",
+              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"cv_mape_mean\"})",
               "refId": "A",
               "instant": true,
               "format": "table"
@@ -677,7 +541,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"holdout_rmse\"})",
+              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"holdout_mape\"})",
               "refId": "B",
               "instant": true,
               "format": "table"
@@ -687,7 +551,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"holdout_r2\"})",
+              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"holdout_rmse\"})",
               "refId": "C",
               "instant": true,
               "format": "table"
@@ -697,7 +561,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"cv_mape_mean\"})",
+              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"holdout_r2\"})",
               "refId": "D",
               "instant": true,
               "format": "table"
@@ -707,7 +571,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"cv_mape_std\"})",
+              "expr": "max by (display) (housing_model_cost{metric=\"fit_seconds\"})",
               "refId": "E",
               "instant": true,
               "format": "table"
@@ -717,48 +581,8 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (display) (housing_model_cost{metric=\"gap_pp\"})",
-              "refId": "F",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (display) (housing_model_cost{metric=\"fit_seconds\"})",
-              "refId": "G",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (display) (housing_model_cost{metric=\"predict_us_per_row\"})",
-              "refId": "H",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (display) (housing_model_cost{metric=\"model_size_mb\"})",
-              "refId": "I",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
               "expr": "max by (display) (housing_model_cost{metric=\"gate_passed\"})",
-              "refId": "J",
+              "refId": "F",
               "instant": true,
               "format": "table"
             }
@@ -776,7 +600,7 @@ data:
               "options": {
                 "sort": [
                   {
-                    "field": "Value #D",
+                    "field": "Value #A",
                     "desc": false
                   }
                 ]
@@ -786,16 +610,12 @@ data:
               "id": "organize",
               "options": {
                 "renameByName": {
-                  "Value #A": "MAPE %",
-                  "Value #B": "RMSE (bn)",
-                  "Value #C": "R²",
-                  "Value #D": "CV MAPE %",
-                  "Value #E": "CV ±",
-                  "Value #F": "Gap (pp)",
-                  "Value #G": "Fit (s)",
-                  "Value #H": "Predict (µs/row)",
-                  "Value #I": "Size (MB)",
-                  "Value #J": "Gate",
+                  "Value #A": "CV MAPE %",
+                  "Value #B": "MAPE %",
+                  "Value #C": "RMSE (bn)",
+                  "Value #D": "R²",
+                  "Value #E": "Train (s)",
+                  "Value #F": "Gate",
                   "display": "Model"
                 },
                 "excludeByName": {
@@ -817,11 +637,7 @@ data:
                   "Value #C": 3,
                   "Value #D": 4,
                   "Value #E": 5,
-                  "Value #F": 6,
-                  "Value #G": 7,
-                  "Value #H": 8,
-                  "Value #I": 9,
-                  "Value #J": 10
+                  "Value #F": 6
                 }
               }
             }
@@ -830,7 +646,7 @@ data:
             "defaults": {
               "custom": {
                 "align": "right",
-                "minWidth": 50,
+                "minWidth": 60,
                 "cellOptions": {
                   "type": "auto"
                 }
@@ -845,12 +661,28 @@ data:
                 },
                 "properties": [
                   {
-                    "id": "custom.width",
-                    "value": 150
-                  },
-                  {
                     "id": "custom.align",
                     "value": "left"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 150
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "CV MAPE %"
+                },
+                "properties": [
+                  {
+                    "id": "decimals",
+                    "value": 2
+                  },
+                  {
+                    "id": "unit",
+                    "value": "percent"
                   }
                 ]
               },
@@ -907,10 +739,6 @@ data:
                   {
                     "id": "decimals",
                     "value": 3
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 90
                   }
                 ]
               },
@@ -923,110 +751,18 @@ data:
                   {
                     "id": "decimals",
                     "value": 3
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 70
                   }
                 ]
               },
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "CV MAPE %"
-                },
-                "properties": [
-                  {
-                    "id": "decimals",
-                    "value": 2
-                  },
-                  {
-                    "id": "unit",
-                    "value": "percent"
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 105
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "CV ±"
-                },
-                "properties": [
-                  {
-                    "id": "decimals",
-                    "value": 2
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 60
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Gap (pp)"
-                },
-                "properties": [
-                  {
-                    "id": "decimals",
-                    "value": 2
-                  },
-                  {
-                    "id": "unit",
-                    "value": "none"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Fit (s)"
+                  "options": "Train (s)"
                 },
                 "properties": [
                   {
                     "id": "decimals",
                     "value": 1
-                  },
-                  {
-                    "id": "unit",
-                    "value": "none"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Predict (µs/row)"
-                },
-                "properties": [
-                  {
-                    "id": "decimals",
-                    "value": 1
-                  },
-                  {
-                    "id": "unit",
-                    "value": "none"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Size (MB)"
-                },
-                "properties": [
-                  {
-                    "id": "decimals",
-                    "value": 2
-                  },
-                  {
-                    "id": "unit",
-                    "value": "none"
                   }
                 ]
               },
@@ -1044,7 +780,7 @@ data:
                   },
                   {
                     "id": "custom.width",
-                    "value": 100
+                    "value": 110
                   },
                   {
                     "id": "mappings",
@@ -1073,1511 +809,6 @@ data:
           "options": {
             "showHeader": true,
             "cellHeight": "md",
-            "footer": {
-              "show": false
-            }
-          }
-        },
-        {
-          "type": "table",
-          "title": "MAPE by price band (billion VND)",
-          "description": "Test MAPE (%) for each band and model. Red = worse than the non-ML baseline (12.1%). Bands with few listings (column n) are noisy.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 0,
-            "y": 29,
-            "w": 12,
-            "h": 7
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group, count, order) (housing_model_segment_mape{dimension=\"price\",model=\"xgboost\"})",
-              "refId": "A",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"price\",model=\"lightgbm\"})",
-              "refId": "B",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"price\",model=\"catboost\"})",
-              "refId": "C",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"price\",model=\"mlp_dl\"})",
-              "refId": "D",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"price\",model=\"lstm_history\"})",
-              "refId": "E",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"price\",model=\"ft_transformer\"})",
-              "refId": "F",
-              "instant": true,
-              "format": "table"
-            }
-          ],
-          "transformations": [
-            {
-              "id": "joinByField",
-              "options": {
-                "byField": "group",
-                "mode": "outer"
-              }
-            },
-            {
-              "id": "convertFieldType",
-              "options": {
-                "conversions": [
-                  {
-                    "targetField": "order",
-                    "destinationType": "number"
-                  },
-                  {
-                    "targetField": "count",
-                    "destinationType": "number"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "sort": [
-                  {
-                    "field": "order",
-                    "desc": false
-                  }
-                ]
-              }
-            },
-            {
-              "id": "organize",
-              "options": {
-                "renameByName": {
-                  "Value #A": "XGBoost",
-                  "Value #B": "LightGBM",
-                  "Value #C": "CatBoost",
-                  "Value #D": "MLP",
-                  "Value #E": "LSTM",
-                  "Value #F": "FT-Transformer",
-                  "group": "Band",
-                  "count": "n"
-                },
-                "excludeByName": {
-                  "Time": true,
-                  "Time 1": true,
-                  "Time 2": true,
-                  "Time 3": true,
-                  "Time 4": true,
-                  "Time 5": true,
-                  "Time 6": true,
-                  "Time 7": true,
-                  "Time 8": true,
-                  "Time 9": true,
-                  "order": true
-                },
-                "indexByName": {
-                  "group": 0,
-                  "count": 1,
-                  "Value #A": 2,
-                  "Value #B": 3,
-                  "Value #C": 4,
-                  "Value #D": 5,
-                  "Value #E": 6,
-                  "Value #F": 7
-                }
-              }
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percent",
-              "decimals": 1,
-              "custom": {
-                "align": "center",
-                "minWidth": 50,
-                "cellOptions": {
-                  "type": "color-text"
-                }
-              },
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "text",
-                    "value": null
-                  },
-                  {
-                    "color": "red",
-                    "value": 12.1
-                  }
-                ]
-              },
-              "noValue": "No data"
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Band"
-                },
-                "properties": [
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "auto"
-                    }
-                  },
-                  {
-                    "id": "custom.align",
-                    "value": "left"
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 84
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "n"
-                },
-                "properties": [
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "auto"
-                    }
-                  },
-                  {
-                    "id": "unit",
-                    "value": "none"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 0
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 50
-                  },
-                  {
-                    "id": "custom.align",
-                    "value": "right"
-                  }
-                ]
-              }
-            ]
-          },
-          "options": {
-            "showHeader": true,
-            "cellHeight": "sm",
-            "footer": {
-              "show": false
-            }
-          }
-        },
-        {
-          "type": "table",
-          "title": "MAPE by floor area (m²)",
-          "description": "Test MAPE (%) for each band and model. Red = worse than the non-ML baseline (12.1%). Bands with few listings (column n) are noisy.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 12,
-            "y": 29,
-            "w": 12,
-            "h": 7
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group, count, order) (housing_model_segment_mape{dimension=\"area\",model=\"xgboost\"})",
-              "refId": "A",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"area\",model=\"lightgbm\"})",
-              "refId": "B",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"area\",model=\"catboost\"})",
-              "refId": "C",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"area\",model=\"mlp_dl\"})",
-              "refId": "D",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"area\",model=\"lstm_history\"})",
-              "refId": "E",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"area\",model=\"ft_transformer\"})",
-              "refId": "F",
-              "instant": true,
-              "format": "table"
-            }
-          ],
-          "transformations": [
-            {
-              "id": "joinByField",
-              "options": {
-                "byField": "group",
-                "mode": "outer"
-              }
-            },
-            {
-              "id": "convertFieldType",
-              "options": {
-                "conversions": [
-                  {
-                    "targetField": "order",
-                    "destinationType": "number"
-                  },
-                  {
-                    "targetField": "count",
-                    "destinationType": "number"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "sort": [
-                  {
-                    "field": "order",
-                    "desc": false
-                  }
-                ]
-              }
-            },
-            {
-              "id": "organize",
-              "options": {
-                "renameByName": {
-                  "Value #A": "XGBoost",
-                  "Value #B": "LightGBM",
-                  "Value #C": "CatBoost",
-                  "Value #D": "MLP",
-                  "Value #E": "LSTM",
-                  "Value #F": "FT-Transformer",
-                  "group": "Band",
-                  "count": "n"
-                },
-                "excludeByName": {
-                  "Time": true,
-                  "Time 1": true,
-                  "Time 2": true,
-                  "Time 3": true,
-                  "Time 4": true,
-                  "Time 5": true,
-                  "Time 6": true,
-                  "Time 7": true,
-                  "Time 8": true,
-                  "Time 9": true,
-                  "order": true
-                },
-                "indexByName": {
-                  "group": 0,
-                  "count": 1,
-                  "Value #A": 2,
-                  "Value #B": 3,
-                  "Value #C": 4,
-                  "Value #D": 5,
-                  "Value #E": 6,
-                  "Value #F": 7
-                }
-              }
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percent",
-              "decimals": 1,
-              "custom": {
-                "align": "center",
-                "minWidth": 50,
-                "cellOptions": {
-                  "type": "color-text"
-                }
-              },
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "text",
-                    "value": null
-                  },
-                  {
-                    "color": "red",
-                    "value": 12.1
-                  }
-                ]
-              },
-              "noValue": "No data"
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Band"
-                },
-                "properties": [
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "auto"
-                    }
-                  },
-                  {
-                    "id": "custom.align",
-                    "value": "left"
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 84
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "n"
-                },
-                "properties": [
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "auto"
-                    }
-                  },
-                  {
-                    "id": "unit",
-                    "value": "none"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 0
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 50
-                  },
-                  {
-                    "id": "custom.align",
-                    "value": "right"
-                  }
-                ]
-              }
-            ]
-          },
-          "options": {
-            "showHeader": true,
-            "cellHeight": "sm",
-            "footer": {
-              "show": false
-            }
-          }
-        },
-        {
-          "type": "barchart",
-          "title": "Bias by price band — XGBoost",
-          "description": "Mean of (predicted − actual) / actual. Orange = predicts too low, blue = too high, gray = within ±2%. The model pulls toward the middle: flats under 3 billion come out too high. The 20-billion-plus band has only 3 test listings, so its bar is noisy.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 0,
-            "y": 36,
-            "w": 6,
-            "h": 11
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group, order) (housing_model_segment_bias_percent{dimension=\"price\",display=\"XGBoost\"})",
-              "refId": "A",
-              "instant": true,
-              "format": "table"
-            }
-          ],
-          "transformations": [
-            {
-              "id": "convertFieldType",
-              "options": {
-                "conversions": [
-                  {
-                    "targetField": "order",
-                    "destinationType": "number"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "sort": [
-                  {
-                    "field": "order",
-                    "desc": false
-                  }
-                ]
-              }
-            },
-            {
-              "id": "organize",
-              "options": {
-                "renameByName": {
-                  "Value": "Bias % (− = predicts low)"
-                },
-                "excludeByName": {
-                  "Time": true,
-                  "Time 1": true,
-                  "Time 2": true,
-                  "Time 3": true,
-                  "Time 4": true,
-                  "Time 5": true,
-                  "Time 6": true,
-                  "Time 7": true,
-                  "Time 8": true,
-                  "Time 9": true,
-                  "order": true
-                }
-              }
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percent",
-              "decimals": 1,
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "#e76624",
-                    "value": null
-                  },
-                  {
-                    "color": "#b5653a",
-                    "value": -5
-                  },
-                  {
-                    "color": "#5c6370",
-                    "value": -2
-                  },
-                  {
-                    "color": "#3d7cc9",
-                    "value": 2
-                  },
-                  {
-                    "color": "#338ced",
-                    "value": 5
-                  }
-                ]
-              },
-              "custom": {
-                "fillOpacity": 90,
-                "lineWidth": 0,
-                "gradientMode": "none",
-                "axisCenteredZero": true,
-                "axisLabel": "Bias % (− = predicts low)"
-              },
-              "noValue": "No data"
-            },
-            "overrides": []
-          },
-          "options": {
-            "orientation": "vertical",
-            "xField": "group",
-            "showValue": "always",
-            "colorByField": "Bias % (− = predicts low)",
-            "barWidth": 0.6,
-            "barRadius": 0.1,
-            "legend": {
-              "showLegend": false,
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "single",
-              "sort": "none"
-            },
-            "text": {
-              "valueSize": 12
-            }
-          }
-        },
-        {
-          "type": "barchart",
-          "title": "Paired difference in test MAPE, 95% interval",
-          "description": "For each pair A – B: the 95% bootstrap interval of MAPE(A) − MAPE(B), in percentage points, resampling the same test rows. Left of 0 = A better. A bar that crosses 0 means no real difference.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 9,
-            "y": 6,
-            "w": 15,
-            "h": 13
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (pair) (clamp_max(housing_model_pair{stat=\"ci95_high\"}, 0))",
-              "refId": "A",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (pair) (clamp_max(housing_model_pair{stat=\"ci95_low\"}, 0)) - max by (pair) (clamp_max(housing_model_pair{stat=\"ci95_high\"}, 0))",
-              "refId": "B",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (pair) (clamp_min(housing_model_pair{stat=\"ci95_low\"}, 0))",
-              "refId": "C",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (pair) (clamp_min(housing_model_pair{stat=\"ci95_high\"}, 0)) - max by (pair) (clamp_min(housing_model_pair{stat=\"ci95_low\"}, 0))",
-              "refId": "D",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (pair) (housing_model_pair{stat=\"mean_diff_pp\"})",
-              "refId": "E",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (pair) (housing_model_pair{stat=\"ci95_low\"})",
-              "refId": "F",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (pair) (housing_model_pair{stat=\"ci95_high\"})",
-              "refId": "G",
-              "instant": true,
-              "format": "table"
-            }
-          ],
-          "transformations": [
-            {
-              "id": "joinByField",
-              "options": {
-                "byField": "pair",
-                "mode": "outer"
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "sort": [
-                  {
-                    "field": "Value #E",
-                    "desc": false
-                  }
-                ]
-              }
-            },
-            {
-              "id": "organize",
-              "options": {
-                "renameByName": {
-                  "Value #B": "95% interval",
-                  "Value #D": "95% interval ",
-                  "Value #E": "Observed difference",
-                  "Value #F": "Low",
-                  "Value #G": "High"
-                },
-                "excludeByName": {
-                  "Time": true,
-                  "Time 1": true,
-                  "Time 2": true,
-                  "Time 3": true,
-                  "Time 4": true,
-                  "Time 5": true,
-                  "Time 6": true,
-                  "Time 7": true,
-                  "Time 8": true,
-                  "Time 9": true
-                }
-              }
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "none",
-              "decimals": 2,
-              "custom": {
-                "fillOpacity": 90,
-                "lineWidth": 0,
-                "gradientMode": "none",
-                "axisCenteredZero": true,
-                "axisLabel": "MAPE A − B (pp), negative = A better"
-              },
-              "noValue": "No data"
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Value #A"
-                },
-                "properties": [
-                  {
-                    "id": "custom.fillOpacity",
-                    "value": 0
-                  },
-                  {
-                    "id": "custom.hideFrom",
-                    "value": {
-                      "viz": false,
-                      "legend": true,
-                      "tooltip": true
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Value #C"
-                },
-                "properties": [
-                  {
-                    "id": "custom.fillOpacity",
-                    "value": 0
-                  },
-                  {
-                    "id": "custom.hideFrom",
-                    "value": {
-                      "viz": false,
-                      "legend": true,
-                      "tooltip": true
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "95% interval"
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#338ced"
-                    }
-                  },
-                  {
-                    "id": "custom.hideFrom",
-                    "value": {
-                      "viz": false,
-                      "legend": false,
-                      "tooltip": true
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "95% interval "
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#338ced"
-                    }
-                  },
-                  {
-                    "id": "custom.hideFrom",
-                    "value": {
-                      "viz": false,
-                      "legend": true,
-                      "tooltip": true
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Observed difference"
-                },
-                "properties": [
-                  {
-                    "id": "custom.hideFrom",
-                    "value": {
-                      "viz": true,
-                      "legend": true,
-                      "tooltip": false
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Low"
-                },
-                "properties": [
-                  {
-                    "id": "custom.hideFrom",
-                    "value": {
-                      "viz": true,
-                      "legend": true,
-                      "tooltip": false
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "High"
-                },
-                "properties": [
-                  {
-                    "id": "custom.hideFrom",
-                    "value": {
-                      "viz": true,
-                      "legend": true,
-                      "tooltip": false
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "pair"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "regex",
-                        "options": {
-                          "pattern": "(.+)",
-                          "result": {
-                            "text": "  $1",
-                            "index": 0
-                          }
-                        }
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          "options": {
-            "orientation": "horizontal",
-            "xField": "pair",
-            "showValue": "never",
-            "stacking": "normal",
-            "barWidth": 0.45,
-            "barRadius": 0,
-            "xTickLabelMaxLength": 30,
-            "legend": {
-              "showLegend": false,
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "none"
-            }
-          }
-        },
-        {
-          "type": "table",
-          "title": "Residual correlation",
-          "description": "How alike two models' errors are on the test set (blue = 0.9 or more). The three tree models are 0.91–0.94, so averaging them gains little. LSTM and FT-Transformer are 0.73–0.78 against the trees and MLP 0.60–0.71: they err differently.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 6,
-            "y": 36,
-            "w": 12,
-            "h": 11
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (model_a, model_b) (housing_model_residual_correlation)",
-              "refId": "A",
-              "instant": true,
-              "format": "table"
-            }
-          ],
-          "transformations": [
-            {
-              "id": "groupingToMatrix",
-              "options": {
-                "columnField": "model_b",
-                "rowField": "model_a",
-                "valueField": "Value"
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "sort": [
-                  {
-                    "field": "XGBoost",
-                    "desc": true
-                  }
-                ]
-              }
-            },
-            {
-              "id": "organize",
-              "options": {
-                "renameByName": {
-                  "model_a\\model_b": "Model"
-                },
-                "excludeByName": {},
-                "indexByName": {
-                  "model_a\\model_b": 0,
-                  "XGBoost": 1,
-                  "LightGBM": 2,
-                  "CatBoost": 3,
-                  "MLP": 4,
-                  "LSTM": 5,
-                  "FT-Transformer": 6
-                }
-              }
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "decimals": 2,
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "text",
-                    "value": null
-                  },
-                  {
-                    "color": "#338ced",
-                    "value": 0.9
-                  }
-                ]
-              },
-              "mappings": [
-                {
-                  "type": "range",
-                  "options": {
-                    "from": 0.9999,
-                    "to": 1.0001,
-                    "result": {
-                      "text": "—",
-                      "color": "#5c6370",
-                      "index": 0
-                    }
-                  }
-                }
-              ],
-              "custom": {
-                "align": "center",
-                "minWidth": 50,
-                "cellOptions": {
-                  "type": "color-text"
-                }
-              },
-              "noValue": "No data"
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Model"
-                },
-                "properties": [
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "auto"
-                    }
-                  },
-                  {
-                    "id": "custom.align",
-                    "value": "left"
-                  }
-                ]
-              }
-            ]
-          },
-          "options": {
-            "showHeader": true,
-            "cellHeight": "md",
-            "footer": {
-              "show": false
-            }
-          }
-        },
-        {
-          "type": "table",
-          "title": "Feature importance (tree models)",
-          "description": "Normalized to 100% per model; blue = 15% or more. The measures differ (XGBoost gain, CatBoost PredictionValuesChange, LightGBM split count), so compare ranks down a column, not bar sizes across columns. MLP, LSTM and FT-Transformer have no native importance.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 18,
-            "y": 36,
-            "w": 6,
-            "h": 11
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (feature) (housing_model_feature_importance{model=\"xgboost\"})",
-              "refId": "A",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (feature) (housing_model_feature_importance{model=\"lightgbm\"})",
-              "refId": "B",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (feature) (housing_model_feature_importance{model=\"catboost\"})",
-              "refId": "C",
-              "instant": true,
-              "format": "table"
-            }
-          ],
-          "transformations": [
-            {
-              "id": "joinByField",
-              "options": {
-                "byField": "feature",
-                "mode": "outer"
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "sort": [
-                  {
-                    "field": "Value #A",
-                    "desc": true
-                  }
-                ]
-              }
-            },
-            {
-              "id": "organize",
-              "options": {
-                "renameByName": {
-                  "Value #A": "XGBoost",
-                  "Value #B": "LightGBM",
-                  "Value #C": "CatBoost",
-                  "feature": "Feature"
-                },
-                "excludeByName": {
-                  "Time": true,
-                  "Time 1": true,
-                  "Time 2": true,
-                  "Time 3": true,
-                  "Time 4": true,
-                  "Time 5": true,
-                  "Time 6": true,
-                  "Time 7": true,
-                  "Time 8": true,
-                  "Time 9": true
-                }
-              }
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percent",
-              "decimals": 1,
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "text",
-                    "value": null
-                  },
-                  {
-                    "color": "#338ced",
-                    "value": 15
-                  }
-                ]
-              },
-              "custom": {
-                "align": "center",
-                "minWidth": 50,
-                "cellOptions": {
-                  "type": "color-text"
-                }
-              },
-              "noValue": "No data"
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Feature"
-                },
-                "properties": [
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "auto"
-                    }
-                  },
-                  {
-                    "id": "custom.align",
-                    "value": "left"
-                  },
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "dien_tich_m2": {
-                            "text": "Floor area",
-                            "index": 0
-                          },
-                          "so_phong_ngu": {
-                            "text": "Bedrooms",
-                            "index": 1
-                          },
-                          "so_toilet": {
-                            "text": "Bathrooms",
-                            "index": 2
-                          },
-                          "lat": {
-                            "text": "Latitude",
-                            "index": 3
-                          },
-                          "lng": {
-                            "text": "Longitude",
-                            "index": 4
-                          },
-                          "phuong_group": {
-                            "text": "Ward",
-                            "index": 5
-                          },
-                          "chu_dau_tu": {
-                            "text": "Developer",
-                            "index": 6
-                          },
-                          "phap_ly": {
-                            "text": "Legal status",
-                            "index": 7
-                          },
-                          "du_an_group": {
-                            "text": "Project",
-                            "index": 8
-                          }
-                        }
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          "options": {
-            "showHeader": true,
-            "cellHeight": "sm",
-            "footer": {
-              "show": false
-            }
-          }
-        },
-        {
-          "type": "table",
-          "title": "MAPE by ward (wards with enough test listings to rank)",
-          "description": "Sorted by the chosen model's error, worst first. Red = worse than the non-ML baseline (12.1%).",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 0,
-            "y": 47,
-            "w": 24,
-            "h": 14
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (ward, count) (housing_model_ward_mape{model=\"xgboost\"})",
-              "refId": "A",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (ward) (housing_model_ward_mape{model=\"lightgbm\"})",
-              "refId": "B",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (ward) (housing_model_ward_mape{model=\"catboost\"})",
-              "refId": "C",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (ward) (housing_model_ward_mape{model=\"mlp_dl\"})",
-              "refId": "D",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (ward) (housing_model_ward_mape{model=\"lstm_history\"})",
-              "refId": "E",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (ward) (housing_model_ward_mape{model=\"ft_transformer\"})",
-              "refId": "F",
-              "instant": true,
-              "format": "table"
-            }
-          ],
-          "transformations": [
-            {
-              "id": "joinByField",
-              "options": {
-                "byField": "ward",
-                "mode": "outer"
-              }
-            },
-            {
-              "id": "convertFieldType",
-              "options": {
-                "conversions": [
-                  {
-                    "targetField": "count",
-                    "destinationType": "number"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "sort": [
-                  {
-                    "field": "Value #A",
-                    "desc": true
-                  }
-                ]
-              }
-            },
-            {
-              "id": "organize",
-              "options": {
-                "renameByName": {
-                  "Value #A": "XGBoost",
-                  "Value #B": "LightGBM",
-                  "Value #C": "CatBoost",
-                  "Value #D": "MLP",
-                  "Value #E": "LSTM",
-                  "Value #F": "FT-Transformer",
-                  "ward": "Ward",
-                  "count": "n"
-                },
-                "excludeByName": {
-                  "Time": true,
-                  "Time 1": true,
-                  "Time 2": true,
-                  "Time 3": true,
-                  "Time 4": true,
-                  "Time 5": true,
-                  "Time 6": true,
-                  "Time 7": true,
-                  "Time 8": true,
-                  "Time 9": true,
-                  "order": true
-                },
-                "indexByName": {
-                  "ward": 0,
-                  "count": 1,
-                  "Value #A": 2,
-                  "Value #B": 3,
-                  "Value #C": 4,
-                  "Value #D": 5,
-                  "Value #E": 6,
-                  "Value #F": 7
-                }
-              }
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percent",
-              "decimals": 1,
-              "custom": {
-                "align": "center",
-                "minWidth": 50,
-                "cellOptions": {
-                  "type": "color-text"
-                }
-              },
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "text",
-                    "value": null
-                  },
-                  {
-                    "color": "red",
-                    "value": 12.1
-                  }
-                ]
-              },
-              "noValue": "No data"
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Ward"
-                },
-                "properties": [
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "auto"
-                    }
-                  },
-                  {
-                    "id": "custom.align",
-                    "value": "left"
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 150
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "n"
-                },
-                "properties": [
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "auto"
-                    }
-                  },
-                  {
-                    "id": "unit",
-                    "value": "none"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 0
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 50
-                  },
-                  {
-                    "id": "custom.align",
-                    "value": "right"
-                  }
-                ]
-              }
-            ]
-          },
-          "options": {
-            "showHeader": true,
-            "cellHeight": "sm",
             "footer": {
               "show": false
             }
@@ -2642,7 +873,7 @@ data:
           "transparent": true,
           "options": {
             "mode": "markdown",
-            "content": "**Thí nghiệm offline, không phải model đang chạy.** Sáu mô hình (XGBoost, LightGBM, CatBoost, MLP, LSTM, FT-Transformer) train trên tin đăng trước 01/12/2026, tuning bằng CV theo thời gian và chấm trên test set tháng 12. Mỗi mô hình dùng bản (mặc định hay tuned) có CV MAPE thấp hơn. Số lấy từ `docs/model-comparison`, không đổi theo khoảng thời gian chọn; số của model đang serve nằm ở `GET /model`."
+            "content": "**Thí nghiệm offline (Bảng 4.3 khoá luận), không phải model đang chạy.** Sáu mô hình train trên tin đăng trước 01/12/2026, chấm trên test set tháng 12. Số của model đang serve nằm ở `GET /model`."
           },
           "fieldConfig": {
             "defaults": {
@@ -2653,8 +884,8 @@ data:
         },
         {
           "type": "stat",
-          "title": "Ngày thí nghiệm",
-          "description": "Lúc lượt train cuối của sáu mô hình chạy xong.",
+          "title": "Mô hình được chọn",
+          "description": "CV MAPE thấp nhất trong sáu mô hình.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -2662,60 +893,7 @@ data:
           "gridPos": {
             "x": 0,
             "y": 2,
-            "w": 3,
-            "h": 4
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max(housing_model_comparison_info)",
-              "refId": "A",
-              "instant": true
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "fixed",
-                "fixedColor": "text"
-              },
-              "unit": "time:DD/MM/YYYY",
-              "noValue": "Chưa có dữ liệu"
-            },
-            "overrides": []
-          },
-          "options": {
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "colorMode": "none",
-            "graphMode": "none",
-            "textMode": "value",
-            "justifyMode": "center",
-            "text": {
-              "valueSize": 26
-            }
-          }
-        },
-        {
-          "type": "stat",
-          "title": "Model được chọn",
-          "description": "CV MAPE thấp nhất trong sáu mô hình (vai trò `preferred`).",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 3,
-            "y": 2,
-            "w": 3,
+            "w": 5,
             "h": 4
           },
           "targets": [
@@ -2760,15 +938,15 @@ data:
         {
           "type": "stat",
           "title": "MAPE test",
-          "description": "MAPE test",
+          "description": "MAPE của mô hình được chọn trên test set tháng 12.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
           "gridPos": {
-            "x": 6,
+            "x": 5,
             "y": 2,
-            "w": 3,
+            "w": 4,
             "h": 4
           },
           "targets": [
@@ -2813,8 +991,8 @@ data:
         },
         {
           "type": "stat",
-          "title": "R² test",
-          "description": "R² test",
+          "title": "Baseline không ML",
+          "description": "Giá/m² trung vị của dự án × diện tích. Eval gate (MAPE ≤ 12,1%, RMSE ≤ 1,25, R² ≥ 0,878) đặt theo mốc này: mô hình phải hơn nó mới được promote.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -2822,113 +1000,7 @@ data:
           "gridPos": {
             "x": 9,
             "y": 2,
-            "w": 3,
-            "h": 4
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max(housing_model_score{chosen=\"1\",metric=\"holdout_r2\"})",
-              "refId": "A",
-              "instant": true
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "fixed",
-                "fixedColor": "text"
-              },
-              "decimals": 3,
-              "noValue": "Chưa có dữ liệu"
-            },
-            "overrides": []
-          },
-          "options": {
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "colorMode": "none",
-            "graphMode": "none",
-            "textMode": "value",
-            "justifyMode": "center",
-            "text": {
-              "valueSize": 26
-            }
-          }
-        },
-        {
-          "type": "stat",
-          "title": "Test set",
-          "description": "Tin đăng từ 01/12/2026. Mọi mô hình chấm trên đúng các dòng này, nên so sánh là so theo cặp.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 12,
-            "y": 2,
-            "w": 3,
-            "h": 4
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (holdout_rows) (housing_model_comparison_info)",
-              "refId": "A",
-              "legendFormat": "{{holdout_rows}} tin",
-              "instant": true
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "fixed",
-                "fixedColor": "text"
-              },
-              "noValue": "Chưa có dữ liệu"
-            },
-            "overrides": []
-          },
-          "options": {
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "colorMode": "none",
-            "graphMode": "none",
-            "textMode": "name",
-            "justifyMode": "center",
-            "text": {
-              "valueSize": 26
-            }
-          }
-        },
-        {
-          "type": "stat",
-          "title": "Baseline không ML",
-          "description": "MAPE của cách tính không dùng ML tốt nhất: giá/m² trung vị của dự án × diện tích. Eval gate (MAPE ≤ 12,1%, RMSE ≤ 1,25, R² ≥ 0,878) đặt theo mốc này.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 15,
-            "y": 2,
-            "w": 3,
+            "w": 5,
             "h": 4
           },
           "targets": [
@@ -2973,8 +1045,61 @@ data:
         },
         {
           "type": "stat",
-          "title": "XGBoost so với LightGBM (CI 95%)",
-          "description": "Bootstrap cặp 10.000 lần trên chênh lệch MAPE test. Ngang nhau nghĩa là khoảng tin cậy 95% chứa 0: chênh quá nhỏ để nói model nào hơn, nên chọn theo CV.",
+          "title": "Test set",
+          "description": "Tin đăng từ 01/12/2026, không dùng khi train hay tuning.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "gridPos": {
+            "x": 14,
+            "y": 2,
+            "w": 4,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${DS_PROMETHEUS}"
+              },
+              "expr": "max by (holdout_rows) (housing_model_comparison_info)",
+              "refId": "A",
+              "legendFormat": "{{holdout_rows}} tin",
+              "instant": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "text"
+              },
+              "noValue": "Chưa có dữ liệu"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "none",
+            "graphMode": "none",
+            "textMode": "name",
+            "justifyMode": "center",
+            "text": {
+              "valueSize": 26
+            }
+          }
+        },
+        {
+          "type": "stat",
+          "title": "XGBoost so với LightGBM",
+          "description": "Bootstrap cặp 10.000 lần: khoảng tin cậy 95% của chênh lệch MAPE là [−0,10; +0,36] điểm, chứa 0, nên hai mô hình ngang nhau. Chọn theo CV MAPE.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -3052,8 +1177,8 @@ data:
         },
         {
           "type": "barchart",
-          "title": "CV MAPE: mặc định → tuned",
-          "description": "Cùng một mô hình, tham số mặc định so với Optuna (20 lượt, CV 5 fold theo thời gian). Cột thấp hơn là bản được dùng. LSTM và LightGBM được lợi nhiều nhất; MLP sau tuning CV còn tệ hơn chút nên giữ tham số mặc định.",
+          "title": "MAPE test theo mô hình",
+          "description": "Thấp hơn là tốt hơn. Vạch đứt = eval gate (12,1%, baseline không ML). Đỏ = không qua gate.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -3061,8 +1186,8 @@ data:
           "gridPos": {
             "x": 0,
             "y": 6,
-            "w": 9,
-            "h": 13
+            "w": 10,
+            "h": 10
           },
           "targets": [
             {
@@ -3070,36 +1195,19 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (display) (housing_model_score{variant=\"baseline\",metric=\"cv_mape_mean\"})",
+              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"holdout_mape\"})",
               "refId": "A",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (display) (housing_model_score{variant=\"tuned\",metric=\"cv_mape_mean\"})",
-              "refId": "B",
               "instant": true,
               "format": "table"
             }
           ],
           "transformations": [
             {
-              "id": "joinByField",
-              "options": {
-                "byField": "display",
-                "mode": "outer"
-              }
-            },
-            {
               "id": "sortBy",
               "options": {
                 "sort": [
                   {
-                    "field": "Value #B",
+                    "field": "Value",
                     "desc": false
                   }
                 ]
@@ -3109,8 +1217,7 @@ data:
               "id": "organize",
               "options": {
                 "renameByName": {
-                  "Value #A": "Mặc định",
-                  "Value #B": "Tuned"
+                  "Value": "MAPE %"
                 },
                 "excludeByName": {
                   "Time": true,
@@ -3132,46 +1239,34 @@ data:
               "unit": "percent",
               "decimals": 2,
               "min": 0,
+              "max": 15,
+              "color": {
+                "mode": "thresholds"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#338ced",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 12.1
+                  }
+                ]
+              },
               "custom": {
                 "fillOpacity": 90,
                 "lineWidth": 0,
                 "gradientMode": "none",
-                "axisSoftMax": 17,
-                "axisLabel": "CV MAPE %"
+                "thresholdsStyle": {
+                  "mode": "dashed"
+                }
               },
               "noValue": "Chưa có dữ liệu"
             },
             "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Mặc định"
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#4f6f99"
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Tuned"
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#338ced"
-                    }
-                  }
-                ]
-              },
               {
                 "matcher": {
                   "id": "byName",
@@ -3201,36 +1296,35 @@ data:
             "orientation": "horizontal",
             "xField": "display",
             "showValue": "always",
-            "groupWidth": 0.75,
-            "barWidth": 0.92,
+            "colorByField": "MAPE %",
+            "barWidth": 0.6,
             "barRadius": 0.1,
-            "stacking": "none",
             "legend": {
+              "showLegend": false,
               "displayMode": "list",
-              "placement": "bottom",
-              "showLegend": true
+              "placement": "bottom"
             },
             "tooltip": {
-              "mode": "multi",
+              "mode": "single",
               "sort": "none"
             },
             "text": {
-              "valueSize": 12
+              "valueSize": 13
             }
           }
         },
         {
           "type": "table",
-          "title": "Độ chính xác và chi phí",
-          "description": "Mỗi hàng là bản mô hình đó dùng. Vênh = MAPE test − MAPE train (mức overfit). Thời gian train, thời gian dự đoán và kích thước đo một lần trên CPU 4 luồng. Cột Gate kiểm cả ba ngưỡng của eval gate. MAPE chữ đỏ = tệ hơn baseline không ML.",
+          "title": "Độ chính xác và thời gian train",
+          "description": "Mỗi mô hình dùng bản (mặc định hay tuned) có CV MAPE thấp hơn. Thời gian train là một lần fit trên CPU 4 luồng.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
           "gridPos": {
-            "x": 0,
-            "y": 19,
-            "w": 24,
+            "x": 10,
+            "y": 6,
+            "w": 14,
             "h": 10
           },
           "targets": [
@@ -3239,7 +1333,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"holdout_mape\"})",
+              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"cv_mape_mean\"})",
               "refId": "A",
               "instant": true,
               "format": "table"
@@ -3249,7 +1343,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"holdout_rmse\"})",
+              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"holdout_mape\"})",
               "refId": "B",
               "instant": true,
               "format": "table"
@@ -3259,7 +1353,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"holdout_r2\"})",
+              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"holdout_rmse\"})",
               "refId": "C",
               "instant": true,
               "format": "table"
@@ -3269,7 +1363,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"cv_mape_mean\"})",
+              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"holdout_r2\"})",
               "refId": "D",
               "instant": true,
               "format": "table"
@@ -3279,7 +1373,7 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (display) (housing_model_score{selected=\"1\",metric=\"cv_mape_std\"})",
+              "expr": "max by (display) (housing_model_cost{metric=\"fit_seconds\"})",
               "refId": "E",
               "instant": true,
               "format": "table"
@@ -3289,48 +1383,8 @@ data:
                 "type": "prometheus",
                 "uid": "${DS_PROMETHEUS}"
               },
-              "expr": "max by (display) (housing_model_cost{metric=\"gap_pp\"})",
-              "refId": "F",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (display) (housing_model_cost{metric=\"fit_seconds\"})",
-              "refId": "G",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (display) (housing_model_cost{metric=\"predict_us_per_row\"})",
-              "refId": "H",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (display) (housing_model_cost{metric=\"model_size_mb\"})",
-              "refId": "I",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
               "expr": "max by (display) (housing_model_cost{metric=\"gate_passed\"})",
-              "refId": "J",
+              "refId": "F",
               "instant": true,
               "format": "table"
             }
@@ -3348,7 +1402,7 @@ data:
               "options": {
                 "sort": [
                   {
-                    "field": "Value #D",
+                    "field": "Value #A",
                     "desc": false
                   }
                 ]
@@ -3358,17 +1412,13 @@ data:
               "id": "organize",
               "options": {
                 "renameByName": {
-                  "Value #A": "MAPE %",
-                  "Value #B": "RMSE (tỷ)",
-                  "Value #C": "R²",
-                  "Value #D": "CV MAPE %",
-                  "Value #E": "CV ±",
-                  "Value #F": "Vênh (điểm %)",
-                  "Value #G": "Train (s)",
-                  "Value #H": "Dự đoán (µs/dòng)",
-                  "Value #I": "Kích thước (MB)",
-                  "Value #J": "Gate",
-                  "display": "Model"
+                  "Value #A": "CV MAPE %",
+                  "Value #B": "MAPE %",
+                  "Value #C": "RMSE (tỷ)",
+                  "Value #D": "R²",
+                  "Value #E": "Train (s)",
+                  "Value #F": "Gate",
+                  "display": "Mô hình"
                 },
                 "excludeByName": {
                   "Time": true,
@@ -3389,11 +1439,7 @@ data:
                   "Value #C": 3,
                   "Value #D": 4,
                   "Value #E": 5,
-                  "Value #F": 6,
-                  "Value #G": 7,
-                  "Value #H": 8,
-                  "Value #I": 9,
-                  "Value #J": 10
+                  "Value #F": 6
                 }
               }
             }
@@ -3402,7 +1448,7 @@ data:
             "defaults": {
               "custom": {
                 "align": "right",
-                "minWidth": 50,
+                "minWidth": 60,
                 "cellOptions": {
                   "type": "auto"
                 }
@@ -3413,16 +1459,32 @@ data:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Model"
+                  "options": "Mô hình"
                 },
                 "properties": [
                   {
-                    "id": "custom.width",
-                    "value": 150
-                  },
-                  {
                     "id": "custom.align",
                     "value": "left"
+                  },
+                  {
+                    "id": "custom.width",
+                    "value": 150
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "CV MAPE %"
+                },
+                "properties": [
+                  {
+                    "id": "decimals",
+                    "value": 2
+                  },
+                  {
+                    "id": "unit",
+                    "value": "percent"
                   }
                 ]
               },
@@ -3479,10 +1541,6 @@ data:
                   {
                     "id": "decimals",
                     "value": 3
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 90
                   }
                 ]
               },
@@ -3495,62 +1553,6 @@ data:
                   {
                     "id": "decimals",
                     "value": 3
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 70
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "CV MAPE %"
-                },
-                "properties": [
-                  {
-                    "id": "decimals",
-                    "value": 2
-                  },
-                  {
-                    "id": "unit",
-                    "value": "percent"
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 105
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "CV ±"
-                },
-                "properties": [
-                  {
-                    "id": "decimals",
-                    "value": 2
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 60
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Vênh (điểm %)"
-                },
-                "properties": [
-                  {
-                    "id": "decimals",
-                    "value": 2
-                  },
-                  {
-                    "id": "unit",
-                    "value": "none"
                   }
                 ]
               },
@@ -3563,42 +1565,6 @@ data:
                   {
                     "id": "decimals",
                     "value": 1
-                  },
-                  {
-                    "id": "unit",
-                    "value": "none"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Dự đoán (µs/dòng)"
-                },
-                "properties": [
-                  {
-                    "id": "decimals",
-                    "value": 1
-                  },
-                  {
-                    "id": "unit",
-                    "value": "none"
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Kích thước (MB)"
-                },
-                "properties": [
-                  {
-                    "id": "decimals",
-                    "value": 2
-                  },
-                  {
-                    "id": "unit",
-                    "value": "none"
                   }
                 ]
               },
@@ -3616,7 +1582,7 @@ data:
                   },
                   {
                     "id": "custom.width",
-                    "value": 100
+                    "value": 110
                   },
                   {
                     "id": "mappings",
@@ -3645,1511 +1611,6 @@ data:
           "options": {
             "showHeader": true,
             "cellHeight": "md",
-            "footer": {
-              "show": false
-            }
-          }
-        },
-        {
-          "type": "table",
-          "title": "MAPE theo khoảng giá (tỷ đồng)",
-          "description": "MAPE test (%) của từng nhóm và từng mô hình. Chữ đỏ = tệ hơn baseline không ML (12,1%). Nhóm ít tin (cột n) thì số dao động mạnh.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 0,
-            "y": 29,
-            "w": 12,
-            "h": 7
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group, count, order) (housing_model_segment_mape{dimension=\"price\",model=\"xgboost\"})",
-              "refId": "A",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"price\",model=\"lightgbm\"})",
-              "refId": "B",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"price\",model=\"catboost\"})",
-              "refId": "C",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"price\",model=\"mlp_dl\"})",
-              "refId": "D",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"price\",model=\"lstm_history\"})",
-              "refId": "E",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"price\",model=\"ft_transformer\"})",
-              "refId": "F",
-              "instant": true,
-              "format": "table"
-            }
-          ],
-          "transformations": [
-            {
-              "id": "joinByField",
-              "options": {
-                "byField": "group",
-                "mode": "outer"
-              }
-            },
-            {
-              "id": "convertFieldType",
-              "options": {
-                "conversions": [
-                  {
-                    "targetField": "order",
-                    "destinationType": "number"
-                  },
-                  {
-                    "targetField": "count",
-                    "destinationType": "number"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "sort": [
-                  {
-                    "field": "order",
-                    "desc": false
-                  }
-                ]
-              }
-            },
-            {
-              "id": "organize",
-              "options": {
-                "renameByName": {
-                  "Value #A": "XGBoost",
-                  "Value #B": "LightGBM",
-                  "Value #C": "CatBoost",
-                  "Value #D": "MLP",
-                  "Value #E": "LSTM",
-                  "Value #F": "FT-Transformer",
-                  "group": "Nhóm",
-                  "count": "n"
-                },
-                "excludeByName": {
-                  "Time": true,
-                  "Time 1": true,
-                  "Time 2": true,
-                  "Time 3": true,
-                  "Time 4": true,
-                  "Time 5": true,
-                  "Time 6": true,
-                  "Time 7": true,
-                  "Time 8": true,
-                  "Time 9": true,
-                  "order": true
-                },
-                "indexByName": {
-                  "group": 0,
-                  "count": 1,
-                  "Value #A": 2,
-                  "Value #B": 3,
-                  "Value #C": 4,
-                  "Value #D": 5,
-                  "Value #E": 6,
-                  "Value #F": 7
-                }
-              }
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percent",
-              "decimals": 1,
-              "custom": {
-                "align": "center",
-                "minWidth": 50,
-                "cellOptions": {
-                  "type": "color-text"
-                }
-              },
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "text",
-                    "value": null
-                  },
-                  {
-                    "color": "red",
-                    "value": 12.1
-                  }
-                ]
-              },
-              "noValue": "Chưa có dữ liệu"
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Nhóm"
-                },
-                "properties": [
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "auto"
-                    }
-                  },
-                  {
-                    "id": "custom.align",
-                    "value": "left"
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 84
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "n"
-                },
-                "properties": [
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "auto"
-                    }
-                  },
-                  {
-                    "id": "unit",
-                    "value": "none"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 0
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 50
-                  },
-                  {
-                    "id": "custom.align",
-                    "value": "right"
-                  }
-                ]
-              }
-            ]
-          },
-          "options": {
-            "showHeader": true,
-            "cellHeight": "sm",
-            "footer": {
-              "show": false
-            }
-          }
-        },
-        {
-          "type": "table",
-          "title": "MAPE theo diện tích (m²)",
-          "description": "MAPE test (%) của từng nhóm và từng mô hình. Chữ đỏ = tệ hơn baseline không ML (12,1%). Nhóm ít tin (cột n) thì số dao động mạnh.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 12,
-            "y": 29,
-            "w": 12,
-            "h": 7
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group, count, order) (housing_model_segment_mape{dimension=\"area\",model=\"xgboost\"})",
-              "refId": "A",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"area\",model=\"lightgbm\"})",
-              "refId": "B",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"area\",model=\"catboost\"})",
-              "refId": "C",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"area\",model=\"mlp_dl\"})",
-              "refId": "D",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"area\",model=\"lstm_history\"})",
-              "refId": "E",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group) (housing_model_segment_mape{dimension=\"area\",model=\"ft_transformer\"})",
-              "refId": "F",
-              "instant": true,
-              "format": "table"
-            }
-          ],
-          "transformations": [
-            {
-              "id": "joinByField",
-              "options": {
-                "byField": "group",
-                "mode": "outer"
-              }
-            },
-            {
-              "id": "convertFieldType",
-              "options": {
-                "conversions": [
-                  {
-                    "targetField": "order",
-                    "destinationType": "number"
-                  },
-                  {
-                    "targetField": "count",
-                    "destinationType": "number"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "sort": [
-                  {
-                    "field": "order",
-                    "desc": false
-                  }
-                ]
-              }
-            },
-            {
-              "id": "organize",
-              "options": {
-                "renameByName": {
-                  "Value #A": "XGBoost",
-                  "Value #B": "LightGBM",
-                  "Value #C": "CatBoost",
-                  "Value #D": "MLP",
-                  "Value #E": "LSTM",
-                  "Value #F": "FT-Transformer",
-                  "group": "Nhóm",
-                  "count": "n"
-                },
-                "excludeByName": {
-                  "Time": true,
-                  "Time 1": true,
-                  "Time 2": true,
-                  "Time 3": true,
-                  "Time 4": true,
-                  "Time 5": true,
-                  "Time 6": true,
-                  "Time 7": true,
-                  "Time 8": true,
-                  "Time 9": true,
-                  "order": true
-                },
-                "indexByName": {
-                  "group": 0,
-                  "count": 1,
-                  "Value #A": 2,
-                  "Value #B": 3,
-                  "Value #C": 4,
-                  "Value #D": 5,
-                  "Value #E": 6,
-                  "Value #F": 7
-                }
-              }
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percent",
-              "decimals": 1,
-              "custom": {
-                "align": "center",
-                "minWidth": 50,
-                "cellOptions": {
-                  "type": "color-text"
-                }
-              },
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "text",
-                    "value": null
-                  },
-                  {
-                    "color": "red",
-                    "value": 12.1
-                  }
-                ]
-              },
-              "noValue": "Chưa có dữ liệu"
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Nhóm"
-                },
-                "properties": [
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "auto"
-                    }
-                  },
-                  {
-                    "id": "custom.align",
-                    "value": "left"
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 84
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "n"
-                },
-                "properties": [
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "auto"
-                    }
-                  },
-                  {
-                    "id": "unit",
-                    "value": "none"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 0
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 50
-                  },
-                  {
-                    "id": "custom.align",
-                    "value": "right"
-                  }
-                ]
-              }
-            ]
-          },
-          "options": {
-            "showHeader": true,
-            "cellHeight": "sm",
-            "footer": {
-              "show": false
-            }
-          }
-        },
-        {
-          "type": "barchart",
-          "title": "Lệch dự đoán theo khoảng giá — XGBoost",
-          "description": "Trung bình (dự đoán − giá thật) / giá thật. Cam = đoán thấp, xanh = đoán cao, xám = trong ±2%. Mô hình kéo về giữa: căn dưới 3 tỷ bị đoán cao. Nhóm từ 20 tỷ chỉ có 3 tin trong test set nên cột đó dao động mạnh.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 0,
-            "y": 36,
-            "w": 6,
-            "h": 11
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (group, order) (housing_model_segment_bias_percent{dimension=\"price\",display=\"XGBoost\"})",
-              "refId": "A",
-              "instant": true,
-              "format": "table"
-            }
-          ],
-          "transformations": [
-            {
-              "id": "convertFieldType",
-              "options": {
-                "conversions": [
-                  {
-                    "targetField": "order",
-                    "destinationType": "number"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "sort": [
-                  {
-                    "field": "order",
-                    "desc": false
-                  }
-                ]
-              }
-            },
-            {
-              "id": "organize",
-              "options": {
-                "renameByName": {
-                  "Value": "Lệch % (âm = đoán thấp)"
-                },
-                "excludeByName": {
-                  "Time": true,
-                  "Time 1": true,
-                  "Time 2": true,
-                  "Time 3": true,
-                  "Time 4": true,
-                  "Time 5": true,
-                  "Time 6": true,
-                  "Time 7": true,
-                  "Time 8": true,
-                  "Time 9": true,
-                  "order": true
-                }
-              }
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percent",
-              "decimals": 1,
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "#e76624",
-                    "value": null
-                  },
-                  {
-                    "color": "#b5653a",
-                    "value": -5
-                  },
-                  {
-                    "color": "#5c6370",
-                    "value": -2
-                  },
-                  {
-                    "color": "#3d7cc9",
-                    "value": 2
-                  },
-                  {
-                    "color": "#338ced",
-                    "value": 5
-                  }
-                ]
-              },
-              "custom": {
-                "fillOpacity": 90,
-                "lineWidth": 0,
-                "gradientMode": "none",
-                "axisCenteredZero": true,
-                "axisLabel": "Lệch % (âm = đoán thấp)"
-              },
-              "noValue": "Chưa có dữ liệu"
-            },
-            "overrides": []
-          },
-          "options": {
-            "orientation": "vertical",
-            "xField": "group",
-            "showValue": "always",
-            "colorByField": "Lệch % (âm = đoán thấp)",
-            "barWidth": 0.6,
-            "barRadius": 0.1,
-            "legend": {
-              "showLegend": false,
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "single",
-              "sort": "none"
-            },
-            "text": {
-              "valueSize": 12
-            }
-          }
-        },
-        {
-          "type": "barchart",
-          "title": "Chênh MAPE test theo cặp, khoảng tin cậy 95%",
-          "description": "Mỗi cặp A – B: khoảng bootstrap 95% của MAPE(A) − MAPE(B), đơn vị điểm phần trăm, lấy mẫu lại trên cùng các dòng test. Nằm bên trái 0 = A tốt hơn. Thanh cắt qua 0 = không khác biệt thật.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 9,
-            "y": 6,
-            "w": 15,
-            "h": 13
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (pair) (clamp_max(housing_model_pair{stat=\"ci95_high\"}, 0))",
-              "refId": "A",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (pair) (clamp_max(housing_model_pair{stat=\"ci95_low\"}, 0)) - max by (pair) (clamp_max(housing_model_pair{stat=\"ci95_high\"}, 0))",
-              "refId": "B",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (pair) (clamp_min(housing_model_pair{stat=\"ci95_low\"}, 0))",
-              "refId": "C",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (pair) (clamp_min(housing_model_pair{stat=\"ci95_high\"}, 0)) - max by (pair) (clamp_min(housing_model_pair{stat=\"ci95_low\"}, 0))",
-              "refId": "D",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (pair) (housing_model_pair{stat=\"mean_diff_pp\"})",
-              "refId": "E",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (pair) (housing_model_pair{stat=\"ci95_low\"})",
-              "refId": "F",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (pair) (housing_model_pair{stat=\"ci95_high\"})",
-              "refId": "G",
-              "instant": true,
-              "format": "table"
-            }
-          ],
-          "transformations": [
-            {
-              "id": "joinByField",
-              "options": {
-                "byField": "pair",
-                "mode": "outer"
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "sort": [
-                  {
-                    "field": "Value #E",
-                    "desc": false
-                  }
-                ]
-              }
-            },
-            {
-              "id": "organize",
-              "options": {
-                "renameByName": {
-                  "Value #B": "Khoảng tin cậy 95%",
-                  "Value #D": "Khoảng tin cậy 95% ",
-                  "Value #E": "Chênh quan sát",
-                  "Value #F": "Cận dưới",
-                  "Value #G": "Cận trên"
-                },
-                "excludeByName": {
-                  "Time": true,
-                  "Time 1": true,
-                  "Time 2": true,
-                  "Time 3": true,
-                  "Time 4": true,
-                  "Time 5": true,
-                  "Time 6": true,
-                  "Time 7": true,
-                  "Time 8": true,
-                  "Time 9": true
-                }
-              }
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "none",
-              "decimals": 2,
-              "custom": {
-                "fillOpacity": 90,
-                "lineWidth": 0,
-                "gradientMode": "none",
-                "axisCenteredZero": true,
-                "axisLabel": "MAPE A − B (điểm %), âm = A tốt hơn"
-              },
-              "noValue": "Chưa có dữ liệu"
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Value #A"
-                },
-                "properties": [
-                  {
-                    "id": "custom.fillOpacity",
-                    "value": 0
-                  },
-                  {
-                    "id": "custom.hideFrom",
-                    "value": {
-                      "viz": false,
-                      "legend": true,
-                      "tooltip": true
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Value #C"
-                },
-                "properties": [
-                  {
-                    "id": "custom.fillOpacity",
-                    "value": 0
-                  },
-                  {
-                    "id": "custom.hideFrom",
-                    "value": {
-                      "viz": false,
-                      "legend": true,
-                      "tooltip": true
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Khoảng tin cậy 95%"
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#338ced"
-                    }
-                  },
-                  {
-                    "id": "custom.hideFrom",
-                    "value": {
-                      "viz": false,
-                      "legend": false,
-                      "tooltip": true
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Khoảng tin cậy 95% "
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#338ced"
-                    }
-                  },
-                  {
-                    "id": "custom.hideFrom",
-                    "value": {
-                      "viz": false,
-                      "legend": true,
-                      "tooltip": true
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Chênh quan sát"
-                },
-                "properties": [
-                  {
-                    "id": "custom.hideFrom",
-                    "value": {
-                      "viz": true,
-                      "legend": true,
-                      "tooltip": false
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Cận dưới"
-                },
-                "properties": [
-                  {
-                    "id": "custom.hideFrom",
-                    "value": {
-                      "viz": true,
-                      "legend": true,
-                      "tooltip": false
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Cận trên"
-                },
-                "properties": [
-                  {
-                    "id": "custom.hideFrom",
-                    "value": {
-                      "viz": true,
-                      "legend": true,
-                      "tooltip": false
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "pair"
-                },
-                "properties": [
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "regex",
-                        "options": {
-                          "pattern": "(.+)",
-                          "result": {
-                            "text": "  $1",
-                            "index": 0
-                          }
-                        }
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          "options": {
-            "orientation": "horizontal",
-            "xField": "pair",
-            "showValue": "never",
-            "stacking": "normal",
-            "barWidth": 0.45,
-            "barRadius": 0,
-            "xTickLabelMaxLength": 30,
-            "legend": {
-              "showLegend": false,
-              "displayMode": "list",
-              "placement": "bottom"
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "none"
-            }
-          }
-        },
-        {
-          "type": "table",
-          "title": "Tương quan phần dư",
-          "description": "Lỗi của hai mô hình giống nhau đến đâu trên test set (xanh = từ 0,9). Ba mô hình cây 0,91–0,94 nên lấy trung bình chúng không lợi bao nhiêu. LSTM và FT-Transformer 0,73–0,78 so với mô hình cây, MLP 0,60–0,71: sai theo kiểu khác.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 6,
-            "y": 36,
-            "w": 12,
-            "h": 11
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (model_a, model_b) (housing_model_residual_correlation)",
-              "refId": "A",
-              "instant": true,
-              "format": "table"
-            }
-          ],
-          "transformations": [
-            {
-              "id": "groupingToMatrix",
-              "options": {
-                "columnField": "model_b",
-                "rowField": "model_a",
-                "valueField": "Value"
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "sort": [
-                  {
-                    "field": "XGBoost",
-                    "desc": true
-                  }
-                ]
-              }
-            },
-            {
-              "id": "organize",
-              "options": {
-                "renameByName": {
-                  "model_a\\model_b": "Model"
-                },
-                "excludeByName": {},
-                "indexByName": {
-                  "model_a\\model_b": 0,
-                  "XGBoost": 1,
-                  "LightGBM": 2,
-                  "CatBoost": 3,
-                  "MLP": 4,
-                  "LSTM": 5,
-                  "FT-Transformer": 6
-                }
-              }
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "decimals": 2,
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "text",
-                    "value": null
-                  },
-                  {
-                    "color": "#338ced",
-                    "value": 0.9
-                  }
-                ]
-              },
-              "mappings": [
-                {
-                  "type": "range",
-                  "options": {
-                    "from": 0.9999,
-                    "to": 1.0001,
-                    "result": {
-                      "text": "—",
-                      "color": "#5c6370",
-                      "index": 0
-                    }
-                  }
-                }
-              ],
-              "custom": {
-                "align": "center",
-                "minWidth": 50,
-                "cellOptions": {
-                  "type": "color-text"
-                }
-              },
-              "noValue": "Chưa có dữ liệu"
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Model"
-                },
-                "properties": [
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "auto"
-                    }
-                  },
-                  {
-                    "id": "custom.align",
-                    "value": "left"
-                  }
-                ]
-              }
-            ]
-          },
-          "options": {
-            "showHeader": true,
-            "cellHeight": "md",
-            "footer": {
-              "show": false
-            }
-          }
-        },
-        {
-          "type": "table",
-          "title": "Độ quan trọng đặc trưng (mô hình cây)",
-          "description": "Chuẩn hoá về 100% trong từng mô hình; xanh = từ 15%. Cách đo khác nhau (XGBoost gain, CatBoost PredictionValuesChange, LightGBM số lần tách), nên so thứ hạng trong một cột, không so độ lớn giữa các cột. MLP, LSTM và FT-Transformer không có độ quan trọng sẵn.",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 18,
-            "y": 36,
-            "w": 6,
-            "h": 11
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (feature) (housing_model_feature_importance{model=\"xgboost\"})",
-              "refId": "A",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (feature) (housing_model_feature_importance{model=\"lightgbm\"})",
-              "refId": "B",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (feature) (housing_model_feature_importance{model=\"catboost\"})",
-              "refId": "C",
-              "instant": true,
-              "format": "table"
-            }
-          ],
-          "transformations": [
-            {
-              "id": "joinByField",
-              "options": {
-                "byField": "feature",
-                "mode": "outer"
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "sort": [
-                  {
-                    "field": "Value #A",
-                    "desc": true
-                  }
-                ]
-              }
-            },
-            {
-              "id": "organize",
-              "options": {
-                "renameByName": {
-                  "Value #A": "XGBoost",
-                  "Value #B": "LightGBM",
-                  "Value #C": "CatBoost",
-                  "feature": "Đặc trưng"
-                },
-                "excludeByName": {
-                  "Time": true,
-                  "Time 1": true,
-                  "Time 2": true,
-                  "Time 3": true,
-                  "Time 4": true,
-                  "Time 5": true,
-                  "Time 6": true,
-                  "Time 7": true,
-                  "Time 8": true,
-                  "Time 9": true
-                }
-              }
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percent",
-              "decimals": 1,
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "text",
-                    "value": null
-                  },
-                  {
-                    "color": "#338ced",
-                    "value": 15
-                  }
-                ]
-              },
-              "custom": {
-                "align": "center",
-                "minWidth": 50,
-                "cellOptions": {
-                  "type": "color-text"
-                }
-              },
-              "noValue": "Chưa có dữ liệu"
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Đặc trưng"
-                },
-                "properties": [
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "auto"
-                    }
-                  },
-                  {
-                    "id": "custom.align",
-                    "value": "left"
-                  },
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "dien_tich_m2": {
-                            "text": "Diện tích",
-                            "index": 0
-                          },
-                          "so_phong_ngu": {
-                            "text": "Số phòng ngủ",
-                            "index": 1
-                          },
-                          "so_toilet": {
-                            "text": "Số toilet",
-                            "index": 2
-                          },
-                          "lat": {
-                            "text": "Vĩ độ",
-                            "index": 3
-                          },
-                          "lng": {
-                            "text": "Kinh độ",
-                            "index": 4
-                          },
-                          "phuong_group": {
-                            "text": "Phường",
-                            "index": 5
-                          },
-                          "chu_dau_tu": {
-                            "text": "Chủ đầu tư",
-                            "index": 6
-                          },
-                          "phap_ly": {
-                            "text": "Pháp lý",
-                            "index": 7
-                          },
-                          "du_an_group": {
-                            "text": "Dự án",
-                            "index": 8
-                          }
-                        }
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          "options": {
-            "showHeader": true,
-            "cellHeight": "sm",
-            "footer": {
-              "show": false
-            }
-          }
-        },
-        {
-          "type": "table",
-          "title": "MAPE theo phường (phường đủ tin trong test set để xếp hạng)",
-          "description": "Xếp theo lỗi của mô hình được chọn, tệ nhất trước. Chữ đỏ = tệ hơn baseline không ML (12,1%).",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "gridPos": {
-            "x": 0,
-            "y": 47,
-            "w": 24,
-            "h": 14
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (ward, count) (housing_model_ward_mape{model=\"xgboost\"})",
-              "refId": "A",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (ward) (housing_model_ward_mape{model=\"lightgbm\"})",
-              "refId": "B",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (ward) (housing_model_ward_mape{model=\"catboost\"})",
-              "refId": "C",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (ward) (housing_model_ward_mape{model=\"mlp_dl\"})",
-              "refId": "D",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (ward) (housing_model_ward_mape{model=\"lstm_history\"})",
-              "refId": "E",
-              "instant": true,
-              "format": "table"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              },
-              "expr": "max by (ward) (housing_model_ward_mape{model=\"ft_transformer\"})",
-              "refId": "F",
-              "instant": true,
-              "format": "table"
-            }
-          ],
-          "transformations": [
-            {
-              "id": "joinByField",
-              "options": {
-                "byField": "ward",
-                "mode": "outer"
-              }
-            },
-            {
-              "id": "convertFieldType",
-              "options": {
-                "conversions": [
-                  {
-                    "targetField": "count",
-                    "destinationType": "number"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "sortBy",
-              "options": {
-                "sort": [
-                  {
-                    "field": "Value #A",
-                    "desc": true
-                  }
-                ]
-              }
-            },
-            {
-              "id": "organize",
-              "options": {
-                "renameByName": {
-                  "Value #A": "XGBoost",
-                  "Value #B": "LightGBM",
-                  "Value #C": "CatBoost",
-                  "Value #D": "MLP",
-                  "Value #E": "LSTM",
-                  "Value #F": "FT-Transformer",
-                  "ward": "Phường",
-                  "count": "n"
-                },
-                "excludeByName": {
-                  "Time": true,
-                  "Time 1": true,
-                  "Time 2": true,
-                  "Time 3": true,
-                  "Time 4": true,
-                  "Time 5": true,
-                  "Time 6": true,
-                  "Time 7": true,
-                  "Time 8": true,
-                  "Time 9": true,
-                  "order": true
-                },
-                "indexByName": {
-                  "ward": 0,
-                  "count": 1,
-                  "Value #A": 2,
-                  "Value #B": 3,
-                  "Value #C": 4,
-                  "Value #D": 5,
-                  "Value #E": 6,
-                  "Value #F": 7
-                }
-              }
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "percent",
-              "decimals": 1,
-              "custom": {
-                "align": "center",
-                "minWidth": 50,
-                "cellOptions": {
-                  "type": "color-text"
-                }
-              },
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "text",
-                    "value": null
-                  },
-                  {
-                    "color": "red",
-                    "value": 12.1
-                  }
-                ]
-              },
-              "noValue": "Chưa có dữ liệu"
-            },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "Phường"
-                },
-                "properties": [
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "auto"
-                    }
-                  },
-                  {
-                    "id": "custom.align",
-                    "value": "left"
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 150
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "n"
-                },
-                "properties": [
-                  {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "auto"
-                    }
-                  },
-                  {
-                    "id": "unit",
-                    "value": "none"
-                  },
-                  {
-                    "id": "decimals",
-                    "value": 0
-                  },
-                  {
-                    "id": "custom.width",
-                    "value": 50
-                  },
-                  {
-                    "id": "custom.align",
-                    "value": "right"
-                  }
-                ]
-              }
-            ]
-          },
-          "options": {
-            "showHeader": true,
-            "cellHeight": "sm",
             "footer": {
               "show": false
             }

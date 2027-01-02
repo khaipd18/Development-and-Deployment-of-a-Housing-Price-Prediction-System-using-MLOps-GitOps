@@ -665,154 +665,70 @@ def drift_dashboard(lang: str) -> dict:
 # thành metric housing_model_* qua serving/model_comparison_metrics.py). Số tĩnh, không
 # đổi theo thời gian, nên mọi query là instant + table và không có biểu đồ theo thời gian.
 #
-# Mỗi câu hỏi một dạng biểu đồ, chọn theo việc người xem phải làm:
-#   tune có giúp không          -> cột đôi, một màu hai sắc (trước -> sau)
-#   đánh đổi độ chính xác/chi phí -> bảng điểm, mỗi cột một thanh đo theo thang riêng
-#   model sai ở đâu              -> lưới nhiệt (nhóm x model), một màu, đậm = sai nhiều
-#   sai lệch về phía nào         -> cột phân kỳ quanh 0 (cam = đoán thấp, xanh = đoán cao)
-#   chênh lệch có thật không     -> forest plot: khoảng tin cậy 95% bootstrap cặp
-#   gộp model có lợi không       -> ma trận tương quan phần dư
-# Màu model không dùng: các panel so model đều đặt model thành cột/hàng có tên, nên danh
-# tính đọc từ chữ, không phải từ màu (6 mô hình trên một biểu đồ vượt ngưỡng phân biệt màu).
-CMP_MODELS = (("xgboost", "XGBoost"), ("lightgbm", "LightGBM"), ("catboost", "CatBoost"), ("mlp_dl", "MLP"),
-              ("lstm_history", "LSTM"), ("ft_transformer", "FT-Transformer"))
-CMP_TREES = ("xgboost", "lightgbm", "catboost")   # chỉ mô hình cây có feature importance sẵn
-CMP_REFS = "ABCDEF"                                # mỗi mô hình một refId, theo thứ tự CMP_MODELS
+# Chỉ hiện đúng những gì khoá luận trình bày (Bảng 4.3 và bootstrap XGBoost–LightGBM ở mục 4.3.3), một
+# màn hình, ba câu hỏi:
+#   chọn mô hình nào, có hơn cách không dùng ML không -> 5 ô số
+#   sáu mô hình xếp thế nào so với eval gate          -> cột ngang + vạch gate
+#   đánh đổi độ chính xác / thời gian train            -> bảng rút gọn của Bảng 4.3
+# Phân tích sâu hơn (theo nhóm giá, phường, tương quan phần dư...) nằm ở docs/model-comparison.
 CMP_CHOSEN, CMP_RUNNER_UP = "XGBoost", "LightGBM"   # roles preferred / competitive_alternative
 # Bản (mặc định hay tuned) mỗi mô hình dùng: chọn theo CV MAPE, như Bảng 4.3 của khoá luận.
 SELECTED = 'selected="1"'
-
-BLUE, BLUE_DIM, GRAY = "#338ced", "#4f6f99", "#5c6370"
-UNDER_STRONG, UNDER, OVER, OVER_STRONG = "#e76624", "#b5653a", "#3d7cc9", "#338ced"
-# Bảng để chữ thường, không tô nền: chỉ ô đáng chú ý mới đổi màu chữ, nên mắt thấy ngay ô đó.
-# MAPE: đỏ khi tệ hơn baseline không ML (= max_mape của eval gate, configs/dataset_hcm.yaml repo chính),
-# cùng màu với "✗ Không đạt" ở cột Gate.
+# max_mape của eval gate = MAPE của baseline không ML tốt nhất (configs/dataset_hcm.yaml repo chính).
 GATE_MAPE = 12.1
-MAPE_STEPS = [{"color": "text", "value": None}, {"color": "red", "value": GATE_MAPE}]
-TEXT_CELL = {"type": "color-text"}
+BLUE = "#338ced"
+MAPE_STEPS = [{"color": BLUE, "value": None}, {"color": "red", "value": GATE_MAPE}]
 
 CMP_TEXT = {
     "en": {
         "compare.title": "Housing MLOps — Model comparison (offline experiment)",
-        "cmp.banner": ("**Offline experiment, not the live model.** Six models (XGBoost, LightGBM, CatBoost, MLP, "
-                       "LSTM, FT-Transformer) trained on listings before 01/12/2026, tuned with time-based CV and "
-                       "scored on the December test set. Each model uses the variant (default or tuned) with the "
-                       "lower CV MAPE. Numbers come from `docs/model-comparison` and do not change with the time "
-                       "range; the served model's own metrics are on `GET /model`."),
-        "cmp.date": "Experiment date", "cmp.date_desc": "When the final fit of the six models finished.",
-        "cmp.chosen": "Chosen model", "cmp.chosen_desc": "Lowest CV MAPE of the six (role `preferred`).",
-        "cmp.mape": "Test MAPE", "cmp.r2": "Test R²",
-        "cmp.rows": "Test set", "cmp.rows_fmt": "{{holdout_rows}} rows",
-        "cmp.rows_desc": "Listings from 01/12/2026 on. Every model is scored on these exact rows, so the comparison is paired.",
+        "cmp.banner": ("**Offline experiment (thesis Table 4.3), not the live model.** Six models trained on listings "
+                       "before 01/12/2026 and scored on the December test set. The live model's metrics are on "
+                       "`GET /model`."),
+        "cmp.chosen": "Chosen model", "cmp.chosen_desc": "Lowest CV MAPE of the six.",
+        "cmp.mape": "Test MAPE", "cmp.mape_desc": "MAPE of the chosen model on the December test set.",
         "cmp.naive": "Non-ML baseline",
-        "cmp.naive_desc": ("MAPE of the best rule without ML: the project's median price per m² × floor area. "
-                           "The eval gate (MAPE ≤ 12.1%, RMSE ≤ 1.25, R² ≥ 0.878) is set from it."),
-        "cmp.vs": f"{CMP_CHOSEN} vs {CMP_RUNNER_UP} (95% CI)",
-        "cmp.vs_desc": ("Paired bootstrap (10,000 resamples) of the test MAPE difference. A tie means the 95% "
-                        "interval contains 0: the gap is too small to call a winner, so the choice rests on CV."),
+        "cmp.naive_desc": ("The project's median price per m² × floor area. The eval gate (MAPE ≤ 12.1%, "
+                           "RMSE ≤ 1.25, R² ≥ 0.878) is set from it: a model must beat it to be promoted."),
+        "cmp.rows": "Test set", "cmp.rows_fmt": "{{holdout_rows}} rows",
+        "cmp.rows_desc": "Listings from 01/12/2026 on, never seen in training or tuning.",
+        "cmp.vs": f"{CMP_CHOSEN} vs {CMP_RUNNER_UP}",
+        "cmp.vs_desc": ("Paired bootstrap, 10,000 resamples: the 95% interval of the MAPE difference is "
+                        "[−0.10; +0.36] points and contains 0, so the two are tied. The choice rests on CV MAPE."),
         "cmp.vs_a": f"{CMP_CHOSEN} better", "cmp.vs_tie": "Tie", "cmp.vs_b": f"{CMP_RUNNER_UP} better",
-        "cmp.tuning": "CV MAPE: default → tuned",
-        "cmp.tuning_desc": ("Same model, default settings vs Optuna (20 trials, time-based 5-fold CV). The lower "
-                            "bar is the variant used. Tuning helped LSTM and LightGBM most; for MLP it made CV "
-                            "slightly worse, so MLP keeps its defaults."),
-        "cmp.baseline": "Default", "cmp.tuned": "Tuned",
-        "cmp.score": "Accuracy and cost",
-        "cmp.score_desc": ("Each row is the variant the model uses. Gap = test MAPE − train MAPE (overfitting). "
-                           "Fit time, predict time and size were measured once on a 4-thread CPU. The gate column "
-                           "checks all three eval-gate thresholds. Red MAPE = worse than the non-ML baseline."),
-        "cmp.col_model": "Model", "cmp.col_mape": "MAPE %", "cmp.col_rmse": "RMSE (bn)", "cmp.col_r2": "R²",
-        "cmp.col_cv": "CV MAPE %", "cmp.col_cv_std": "CV ±", "cmp.col_gap": "Gap (pp)",
-        "cmp.col_fit": "Fit (s)", "cmp.col_pred": "Predict (µs/row)", "cmp.col_size": "Size (MB)",
-        "cmp.col_gate": "Gate", "cmp.gate_ok": "✓ Pass", "cmp.gate_fail": "✗ Fail",
-        "cmp.by_price": "MAPE by price band (billion VND)",
-        "cmp.by_area": "MAPE by floor area (m²)",
-        "cmp.grid_desc": ("Test MAPE (%) for each band and model. Red = worse than the non-ML baseline (12.1%). "
-                          "Bands with few listings (column n) are noisy."),
-        "cmp.col_band": "Band", "cmp.col_n": "n",
-        "cmp.bias": f"Bias by price band — {CMP_CHOSEN}",
-        "cmp.bias_desc": ("Mean of (predicted − actual) / actual. Orange = predicts too low, blue = too high, "
-                          "gray = within ±2%. The model pulls toward the middle: flats under 3 billion come out "
-                          "too high. The 20-billion-plus band has only 3 test listings, so its bar is noisy."),
-        "cmp.bias_axis": "Bias % (− = predicts low)",
-        "cmp.pairs": "Paired difference in test MAPE, 95% interval",
-        "cmp.pairs_desc": ("For each pair A – B: the 95% bootstrap interval of MAPE(A) − MAPE(B), in percentage "
-                           "points, resampling the same test rows. Left of 0 = A better. A bar that "
-                           "crosses 0 means no real difference."),
-        "cmp.pairs_axis": "MAPE A − B (pp), negative = A better",
-        "cmp.ci": "95% interval", "cmp.mean": "Observed difference", "cmp.low": "Low", "cmp.high": "High",
-        "cmp.corr": "Residual correlation",
-        "cmp.corr_desc": ("How alike two models' errors are on the test set (blue = 0.9 or more). The three tree models are 0.91–0.94, "
-                          "so averaging them gains little. LSTM and FT-Transformer are 0.73–0.78 against the "
-                          "trees and MLP 0.60–0.71: they err differently."),
-        "cmp.importance": "Feature importance (tree models)",
-        "cmp.importance_desc": ("Normalized to 100% per model; blue = 15% or more. The measures differ (XGBoost gain, CatBoost "
-                                "PredictionValuesChange, LightGBM split count), so compare ranks down a column, "
-                                "not bar sizes across columns. MLP, LSTM and FT-Transformer have no native importance."),
-        "cmp.col_feature": "Feature",
-        "cmp.wards": "MAPE by ward (wards with enough test listings to rank)",
-        "cmp.wards_desc": "Sorted by the chosen model's error, worst first. Red = worse than the non-ML baseline (12.1%).",
-        "cmp.col_ward": "Ward",
+        "cmp.bars": "Test MAPE by model",
+        "cmp.bars_desc": "Lower is better. Dashed line = eval gate (12.1%, the non-ML baseline). Red = fails the gate.",
+        "cmp.table": "Accuracy and training time",
+        "cmp.table_desc": ("Each model uses the variant (default or tuned) with the lower CV MAPE. "
+                           "Train time is one fit on a 4-thread CPU."),
+        "cmp.col_model": "Model", "cmp.col_cv": "CV MAPE %", "cmp.col_mape": "MAPE %", "cmp.col_rmse": "RMSE (bn)",
+        "cmp.col_r2": "R²", "cmp.col_fit": "Train (s)", "cmp.col_gate": "Gate",
+        "cmp.gate_ok": "✓ Pass", "cmp.gate_fail": "✗ Fail",
     },
     "vi": {
         "compare.title": "Housing MLOps — So sánh mô hình (thí nghiệm offline)",
-        "cmp.banner": ("**Thí nghiệm offline, không phải model đang chạy.** Sáu mô hình (XGBoost, LightGBM, CatBoost, "
-                       "MLP, LSTM, FT-Transformer) train trên tin đăng trước 01/12/2026, tuning bằng CV theo thời "
-                       "gian và chấm trên test set tháng 12. Mỗi mô hình dùng bản (mặc định hay tuned) có CV MAPE "
-                       "thấp hơn. Số lấy từ `docs/model-comparison`, không đổi theo khoảng thời gian chọn; số của "
-                       "model đang serve nằm ở `GET /model`."),
-        "cmp.date": "Ngày thí nghiệm", "cmp.date_desc": "Lúc lượt train cuối của sáu mô hình chạy xong.",
-        "cmp.chosen": "Model được chọn", "cmp.chosen_desc": "CV MAPE thấp nhất trong sáu mô hình (vai trò `preferred`).",
-        "cmp.mape": "MAPE test", "cmp.r2": "R² test",
-        "cmp.rows": "Test set", "cmp.rows_fmt": "{{holdout_rows}} tin",
-        "cmp.rows_desc": "Tin đăng từ 01/12/2026. Mọi mô hình chấm trên đúng các dòng này, nên so sánh là so theo cặp.",
+        "cmp.banner": ("**Thí nghiệm offline (Bảng 4.3 khoá luận), không phải model đang chạy.** Sáu mô hình train "
+                       "trên tin đăng trước 01/12/2026, chấm trên test set tháng 12. Số của model đang serve nằm ở "
+                       "`GET /model`."),
+        "cmp.chosen": "Mô hình được chọn", "cmp.chosen_desc": "CV MAPE thấp nhất trong sáu mô hình.",
+        "cmp.mape": "MAPE test", "cmp.mape_desc": "MAPE của mô hình được chọn trên test set tháng 12.",
         "cmp.naive": "Baseline không ML",
-        "cmp.naive_desc": ("MAPE của cách tính không dùng ML tốt nhất: giá/m² trung vị của dự án × diện tích. "
-                           "Eval gate (MAPE ≤ 12,1%, RMSE ≤ 1,25, R² ≥ 0,878) đặt theo mốc này."),
-        "cmp.vs": f"{CMP_CHOSEN} so với {CMP_RUNNER_UP} (CI 95%)",
-        "cmp.vs_desc": ("Bootstrap cặp 10.000 lần trên chênh lệch MAPE test. Ngang nhau nghĩa là khoảng tin cậy "
-                        "95% chứa 0: chênh quá nhỏ để nói model nào hơn, nên chọn theo CV."),
+        "cmp.naive_desc": ("Giá/m² trung vị của dự án × diện tích. Eval gate (MAPE ≤ 12,1%, RMSE ≤ 1,25, "
+                           "R² ≥ 0,878) đặt theo mốc này: mô hình phải hơn nó mới được promote."),
+        "cmp.rows": "Test set", "cmp.rows_fmt": "{{holdout_rows}} tin",
+        "cmp.rows_desc": "Tin đăng từ 01/12/2026, không dùng khi train hay tuning.",
+        "cmp.vs": f"{CMP_CHOSEN} so với {CMP_RUNNER_UP}",
+        "cmp.vs_desc": ("Bootstrap cặp 10.000 lần: khoảng tin cậy 95% của chênh lệch MAPE là [−0,10; +0,36] điểm, "
+                        "chứa 0, nên hai mô hình ngang nhau. Chọn theo CV MAPE."),
         "cmp.vs_a": f"{CMP_CHOSEN} tốt hơn", "cmp.vs_tie": "Ngang nhau", "cmp.vs_b": f"{CMP_RUNNER_UP} tốt hơn",
-        "cmp.tuning": "CV MAPE: mặc định → tuned",
-        "cmp.tuning_desc": ("Cùng một mô hình, tham số mặc định so với Optuna (20 lượt, CV 5 fold theo thời gian). "
-                            "Cột thấp hơn là bản được dùng. LSTM và LightGBM được lợi nhiều nhất; MLP sau tuning "
-                            "CV còn tệ hơn chút nên giữ tham số mặc định."),
-        "cmp.baseline": "Mặc định", "cmp.tuned": "Tuned",
-        "cmp.score": "Độ chính xác và chi phí",
-        "cmp.score_desc": ("Mỗi hàng là bản mô hình đó dùng. Vênh = MAPE test − MAPE train (mức overfit). Thời gian "
-                           "train, thời gian dự đoán và kích thước đo một lần trên CPU 4 luồng. Cột Gate kiểm cả ba "
-                           "ngưỡng của eval gate. MAPE chữ đỏ = tệ hơn baseline không ML."),
-        "cmp.col_model": "Model", "cmp.col_mape": "MAPE %", "cmp.col_rmse": "RMSE (tỷ)", "cmp.col_r2": "R²",
-        "cmp.col_cv": "CV MAPE %", "cmp.col_cv_std": "CV ±", "cmp.col_gap": "Vênh (điểm %)",
-        "cmp.col_fit": "Train (s)", "cmp.col_pred": "Dự đoán (µs/dòng)", "cmp.col_size": "Kích thước (MB)",
-        "cmp.col_gate": "Gate", "cmp.gate_ok": "✓ Đạt", "cmp.gate_fail": "✗ Không đạt",
-        "cmp.by_price": "MAPE theo khoảng giá (tỷ đồng)",
-        "cmp.by_area": "MAPE theo diện tích (m²)",
-        "cmp.grid_desc": ("MAPE test (%) của từng nhóm và từng mô hình. Chữ đỏ = tệ hơn baseline không ML (12,1%). Nhóm ít "
-                          "tin (cột n) thì số dao động mạnh."),
-        "cmp.col_band": "Nhóm", "cmp.col_n": "n",
-        "cmp.bias": f"Lệch dự đoán theo khoảng giá — {CMP_CHOSEN}",
-        "cmp.bias_desc": ("Trung bình (dự đoán − giá thật) / giá thật. Cam = đoán thấp, xanh = đoán cao, xám = "
-                          "trong ±2%. Mô hình kéo về giữa: căn dưới 3 tỷ bị đoán cao. Nhóm từ 20 tỷ chỉ có 3 tin "
-                          "trong test set nên cột đó dao động mạnh."),
-        "cmp.bias_axis": "Lệch % (âm = đoán thấp)",
-        "cmp.pairs": "Chênh MAPE test theo cặp, khoảng tin cậy 95%",
-        "cmp.pairs_desc": ("Mỗi cặp A – B: khoảng bootstrap 95% của MAPE(A) − MAPE(B), đơn vị điểm phần trăm, lấy "
-                           "mẫu lại trên cùng các dòng test. Nằm bên trái 0 = A tốt hơn. Thanh cắt qua 0 = "
-                           "không khác biệt thật."),
-        "cmp.pairs_axis": "MAPE A − B (điểm %), âm = A tốt hơn",
-        "cmp.ci": "Khoảng tin cậy 95%", "cmp.mean": "Chênh quan sát", "cmp.low": "Cận dưới", "cmp.high": "Cận trên",
-        "cmp.corr": "Tương quan phần dư",
-        "cmp.corr_desc": ("Lỗi của hai mô hình giống nhau đến đâu trên test set (xanh = từ 0,9). Ba mô hình cây 0,91–0,94 nên lấy "
-                          "trung bình chúng không lợi bao nhiêu. LSTM và FT-Transformer 0,73–0,78 so với mô hình "
-                          "cây, MLP 0,60–0,71: sai theo kiểu khác."),
-        "cmp.importance": "Độ quan trọng đặc trưng (mô hình cây)",
-        "cmp.importance_desc": ("Chuẩn hoá về 100% trong từng mô hình; xanh = từ 15%. Cách đo khác nhau (XGBoost gain, CatBoost "
-                                "PredictionValuesChange, LightGBM số lần tách), nên so thứ hạng trong một cột, không so "
-                                "độ lớn giữa các cột. MLP, LSTM và FT-Transformer không có độ quan trọng sẵn."),
-        "cmp.col_feature": "Đặc trưng",
-        "cmp.wards": "MAPE theo phường (phường đủ tin trong test set để xếp hạng)",
-        "cmp.wards_desc": "Xếp theo lỗi của mô hình được chọn, tệ nhất trước. Chữ đỏ = tệ hơn baseline không ML (12,1%).",
-        "cmp.col_ward": "Phường",
+        "cmp.bars": "MAPE test theo mô hình",
+        "cmp.bars_desc": "Thấp hơn là tốt hơn. Vạch đứt = eval gate (12,1%, baseline không ML). Đỏ = không qua gate.",
+        "cmp.table": "Độ chính xác và thời gian train",
+        "cmp.table_desc": ("Mỗi mô hình dùng bản (mặc định hay tuned) có CV MAPE thấp hơn. Thời gian train là một "
+                           "lần fit trên CPU 4 luồng."),
+        "cmp.col_model": "Mô hình", "cmp.col_cv": "CV MAPE %", "cmp.col_mape": "MAPE %", "cmp.col_rmse": "RMSE (tỷ)",
+        "cmp.col_r2": "R²", "cmp.col_fit": "Train (s)", "cmp.col_gate": "Gate",
+        "cmp.gate_ok": "✓ Đạt", "cmp.gate_fail": "✗ Không đạt",
     },
 }
 for _lang in LANGS:
@@ -858,58 +774,6 @@ def cmp_stat(title, desc, expr, x, w, unit=None, decimals=None, legend=None, tex
     }
 
 
-def per_model_targets(metric_expr: str, keep: str, first_extra: str = "") -> list[dict]:
-    """Mỗi mô hình một cột: A..F theo thứ tự CMP_MODELS, nối theo nhãn `keep` (nhóm/phường)."""
-    out = []
-    for i, (code, _) in enumerate(CMP_MODELS):
-        by = f"{keep}{', ' + first_extra if (i == 0 and first_extra) else ''}"
-        out.append(_instant_table(f'max by ({by}) ({metric_expr.replace("{model}", code)})', CMP_REFS[i]))
-    return out
-
-
-def heat_grid(lang, title, desc, x, y, w, h, metric_expr, key, key_title, *, extra="", sort=None,
-              key_width=84) -> dict:
-    """Bảng nhóm × mô hình: MAPE để chữ thường, ô tệ hơn baseline không ML chữ đỏ (MAPE_STEPS)."""
-    t = TEXT[lang]
-    rename = {"Value #" + CMP_REFS[i]: name for i, (_, name) in enumerate(CMP_MODELS)}
-    rename.update({key: key_title, "count": t["cmp.col_n"]})
-    transformations = [{"id": "joinByField", "options": {"byField": key, "mode": "outer"}}]
-    if extra == "count, order":
-        transformations += [
-            {"id": "convertFieldType", "options": {"conversions": [
-                {"targetField": "order", "destinationType": "number"},
-                {"targetField": "count", "destinationType": "number"}]}},
-            {"id": "sortBy", "options": {"sort": [{"field": "order", "desc": False}]}},
-        ]
-    else:
-        transformations += [
-            {"id": "convertFieldType", "options": {"conversions": [
-                {"targetField": "count", "destinationType": "number"}]}},
-            {"id": "sortBy", "options": {"sort": [{"field": "Value #A", "desc": True}]}},
-        ]
-    transformations.append(_organize(rename, TIME_COLS + ("order",),
-                                     [key, "count"] + [f"Value #{c}" for c in CMP_REFS]))
-    cell = TEXT_CELL
-    return {
-        "type": "table", "title": title, "description": desc, "datasource": DS,
-        "gridPos": {"x": x, "y": y, "w": w, "h": h},
-        "targets": per_model_targets(metric_expr, key, extra),
-        "transformations": transformations,
-        "fieldConfig": {"defaults": {
-            "unit": "percent", "decimals": 1,
-            "custom": {"align": "center", "minWidth": 50, "cellOptions": cell},
-            "color": {"mode": "thresholds"},
-            "thresholds": {"mode": "absolute", "steps": MAPE_STEPS},
-        }, "overrides": [
-            _by_name(key_title, _prop("custom.cellOptions", {"type": "auto"}), _prop("custom.align", "left"),
-                     _prop("custom.width", key_width)),
-            _by_name(t["cmp.col_n"], _prop("custom.cellOptions", {"type": "auto"}), _prop("unit", "none"),
-                     _prop("decimals", 0), _prop("custom.width", 50), _prop("custom.align", "right")),
-        ]},
-        "options": {"showHeader": True, "cellHeight": "sm", "footer": {"show": False}},
-    }
-
-
 def padded_labels(field: str) -> dict:
     """Barchart ngang của Grafana đo bề rộng trục thiếu vài px, nhãn dài nhất ("FT-Transformer") mất chữ
     đầu. Đệm hai khoảng trắng cỡ chữ số trước nhãn để phần bị cắt là khoảng trắng."""
@@ -917,218 +781,70 @@ def padded_labels(field: str) -> dict:
         "pattern": "(.+)", "result": {"text": "\u2007\u2007$1", "index": 0}}}]))
 
 
-def tuning_bars(lang) -> dict:
+def mape_bars(lang) -> dict:
+    """Cột ngang MAPE test, xếp tốt -> tệ; vạch đứt là eval gate, cột vượt gate đổi đỏ."""
     t = TEXT[lang]
-    metric = 'housing_model_score{{variant="{v}",metric="cv_mape_mean"}}'
+    expr = f'max by (display) (housing_model_score{{{SELECTED},metric="holdout_mape"}})'
     return {
-        "type": "barchart", "title": t["cmp.tuning"], "description": t["cmp.tuning_desc"], "datasource": DS,
-        "gridPos": {"x": 0, "y": 6, "w": 9, "h": 13},
-        "targets": [_instant_table(f'max by (display) ({metric.format(v="baseline")})', "A"),
-                    _instant_table(f'max by (display) ({metric.format(v="tuned")})', "B")],
+        "type": "barchart", "title": t["cmp.bars"], "description": t["cmp.bars_desc"], "datasource": DS,
+        "gridPos": {"x": 0, "y": 6, "w": 10, "h": 10},
+        "targets": [_instant_table(expr, "A")],
         "transformations": [
-            {"id": "joinByField", "options": {"byField": "display", "mode": "outer"}},
-            {"id": "sortBy", "options": {"sort": [{"field": "Value #B", "desc": False}]}},
-            _organize({"Value #A": t["cmp.baseline"], "Value #B": t["cmp.tuned"]}, TIME_COLS),
+            {"id": "sortBy", "options": {"sort": [{"field": "Value", "desc": False}]}},
+            _organize({"Value": "MAPE %"}, TIME_COLS),
         ],
         "fieldConfig": {"defaults": {
-            "unit": "percent", "decimals": 2, "min": 0,
-            "custom": {"fillOpacity": 90, "lineWidth": 0, "gradientMode": "none", "axisSoftMax": 17,
-                       "axisLabel": "CV MAPE %"},
-        }, "overrides": [
-            _by_name(t["cmp.baseline"], _prop("color", {"mode": "fixed", "fixedColor": BLUE_DIM})),
-            _by_name(t["cmp.tuned"], _prop("color", {"mode": "fixed", "fixedColor": BLUE})),
-            padded_labels("display"),
-        ]},
-        "options": {"orientation": "horizontal", "xField": "display", "showValue": "always",
-                    "groupWidth": 0.75, "barWidth": 0.92, "barRadius": 0.1, "stacking": "none",
-                    "legend": {"displayMode": "list", "placement": "bottom", "showLegend": True},
-                    "tooltip": {"mode": "multi", "sort": "none"}, "text": {"valueSize": 12}},
+            "unit": "percent", "decimals": 2, "min": 0, "max": 15, "color": {"mode": "thresholds"},
+            "thresholds": {"mode": "absolute", "steps": MAPE_STEPS},
+            "custom": {"fillOpacity": 90, "lineWidth": 0, "gradientMode": "none",
+                       "thresholdsStyle": {"mode": "dashed"}},
+        }, "overrides": [padded_labels("display")]},
+        "options": {"orientation": "horizontal", "xField": "display", "showValue": "always", "colorByField": "MAPE %",
+                    "barWidth": 0.6, "barRadius": 0.1, "legend": {"showLegend": False, "displayMode": "list",
+                                                                   "placement": "bottom"},
+                    "tooltip": {"mode": "single", "sort": "none"}, "text": {"valueSize": 13}},
     }
 
 
-def scorecard(lang) -> dict:
+def score_table(lang) -> dict:
+    """Bảng 4.3 rút gọn (bỏ MAE): số để chữ thường, chỉ MAPE vượt gate và cột Gate có màu."""
     t = TEXT[lang]
     score = 'housing_model_score{{%s,metric="{m}"}}' % SELECTED
     cost = 'housing_model_cost{{metric="{m}"}}'
-    queries = [("A", score.format(m="holdout_mape")), ("B", score.format(m="holdout_rmse")),
-               ("C", score.format(m="holdout_r2")), ("D", score.format(m="cv_mape_mean")),
-               ("E", score.format(m="cv_mape_std")), ("F", cost.format(m="gap_pp")),
-               ("G", cost.format(m="fit_seconds")), ("H", cost.format(m="predict_us_per_row")),
-               ("I", cost.format(m="model_size_mb")), ("J", cost.format(m="gate_passed"))]
-    names = {"A": t["cmp.col_mape"], "B": t["cmp.col_rmse"], "C": t["cmp.col_r2"], "D": t["cmp.col_cv"],
-             "E": t["cmp.col_cv_std"], "F": t["cmp.col_gap"], "G": t["cmp.col_fit"], "H": t["cmp.col_pred"],
-             "I": t["cmp.col_size"], "J": t["cmp.col_gate"]}
+    queries = [("A", score.format(m="cv_mape_mean")), ("B", score.format(m="holdout_mape")),
+               ("C", score.format(m="holdout_rmse")), ("D", score.format(m="holdout_r2")),
+               ("E", cost.format(m="fit_seconds")), ("F", cost.format(m="gate_passed"))]
+    names = {"A": t["cmp.col_cv"], "B": t["cmp.col_mape"], "C": t["cmp.col_rmse"], "D": t["cmp.col_r2"],
+             "E": t["cmp.col_fit"], "F": t["cmp.col_gate"]}
     rename = {f"Value #{ref}": name for ref, name in names.items()}
     rename["display"] = t["cmp.col_model"]
-
-    def num(col, decimals, unit="none"):
-        return _by_name(col, _prop("decimals", decimals), _prop("unit", unit))
-
     return {
-        "type": "table", "title": t["cmp.score"], "description": t["cmp.score_desc"], "datasource": DS,
-        "gridPos": {"x": 0, "y": 19, "w": 24, "h": 10},
+        "type": "table", "title": t["cmp.table"], "description": t["cmp.table_desc"], "datasource": DS,
+        "gridPos": {"x": 10, "y": 6, "w": 14, "h": 10},
         "targets": [_instant_table(f"max by (display) ({expr})", ref) for ref, expr in queries],
         "transformations": [
             {"id": "joinByField", "options": {"byField": "display", "mode": "outer"}},
-            {"id": "sortBy", "options": {"sort": [{"field": "Value #D", "desc": False}]}},
+            {"id": "sortBy", "options": {"sort": [{"field": "Value #A", "desc": False}]}},
             _organize(rename, TIME_COLS, ["display"] + [f"Value #{r}" for r in names]),
         ],
-        "fieldConfig": {"defaults": {"custom": {"align": "right", "minWidth": 50, "cellOptions": {"type": "auto"}}}, "overrides": [
-            _by_name(t["cmp.col_model"], _prop("custom.width", 150), _prop("custom.align", "left")),
+        "fieldConfig": {"defaults": {"custom": {"align": "right", "minWidth": 60, "cellOptions": {"type": "auto"}}},
+                        "overrides": [
+            _by_name(t["cmp.col_model"], _prop("custom.align", "left"), _prop("custom.width", 150)),
+            _by_name(t["cmp.col_cv"], _prop("decimals", 2), _prop("unit", "percent")),
             _by_name(t["cmp.col_mape"], _prop("decimals", 2), _prop("unit", "percent"),
-                     _prop("custom.cellOptions", TEXT_CELL), _prop("color", {"mode": "thresholds"}),
-                     _prop("thresholds", {"mode": "absolute", "steps": MAPE_STEPS})),
-            _by_name(t["cmp.col_rmse"], _prop("decimals", 3), _prop("custom.width", 90)),
-            _by_name(t["cmp.col_r2"], _prop("decimals", 3), _prop("custom.width", 70)),
-            _by_name(t["cmp.col_cv"], _prop("decimals", 2), _prop("unit", "percent"), _prop("custom.width", 105)),
-            _by_name(t["cmp.col_cv_std"], _prop("decimals", 2), _prop("custom.width", 60)),
-            num(t["cmp.col_gap"], 2),
-            num(t["cmp.col_fit"], 1),
-            num(t["cmp.col_pred"], 1),
-            num(t["cmp.col_size"], 2),
+                     _prop("custom.cellOptions", {"type": "color-text"}), _prop("color", {"mode": "thresholds"}),
+                     _prop("thresholds", {"mode": "absolute", "steps": [{"color": "text", "value": None},
+                                                                        {"color": "red", "value": GATE_MAPE}]})),
+            _by_name(t["cmp.col_rmse"], _prop("decimals", 3)),
+            _by_name(t["cmp.col_r2"], _prop("decimals", 3)),
+            _by_name(t["cmp.col_fit"], _prop("decimals", 1)),
             _by_name(t["cmp.col_gate"],
-                     _prop("custom.cellOptions", {"type": "color-text"}), _prop("custom.width", 100),
+                     _prop("custom.cellOptions", {"type": "color-text"}), _prop("custom.width", 110),
                      _prop("mappings", [{"type": "value", "options": {
                          "1": {"text": t["cmp.gate_ok"], "color": "green", "index": 0},
                          "0": {"text": t["cmp.gate_fail"], "color": "red", "index": 1}}}])),
         ]},
         "options": {"showHeader": True, "cellHeight": "md", "footer": {"show": False}},
-    }
-
-
-def bias_bars(lang) -> dict:
-    t = TEXT[lang]
-    # Cột phân kỳ: tô theo giá trị (thresholds), xám ở giữa, hai cực cam/xanh.
-    steps = [{"color": UNDER_STRONG, "value": None}, {"color": UNDER, "value": -5},
-             {"color": GRAY, "value": -2}, {"color": OVER, "value": 2}, {"color": OVER_STRONG, "value": 5}]
-    expr = f'housing_model_segment_bias_percent{{dimension="price",display="{CMP_CHOSEN}"}}'
-    return {
-        "type": "barchart", "title": t["cmp.bias"], "description": t["cmp.bias_desc"], "datasource": DS,
-        "gridPos": {"x": 0, "y": 36, "w": 6, "h": 11},
-        "targets": [_instant_table(f"max by (group, order) ({expr})", "A")],
-        "transformations": [
-            {"id": "convertFieldType", "options": {"conversions": [
-                {"targetField": "order", "destinationType": "number"}]}},
-            {"id": "sortBy", "options": {"sort": [{"field": "order", "desc": False}]}},
-            _organize({"Value": t["cmp.bias_axis"]}, TIME_COLS + ("order",)),
-        ],
-        "fieldConfig": {"defaults": {
-            "unit": "percent", "decimals": 1, "color": {"mode": "thresholds"},
-            "thresholds": {"mode": "absolute", "steps": steps},
-            "custom": {"fillOpacity": 90, "lineWidth": 0, "gradientMode": "none", "axisCenteredZero": True,
-                       "axisLabel": t["cmp.bias_axis"]},
-        }, "overrides": []},
-        "options": {"orientation": "vertical", "xField": "group", "showValue": "always", "colorByField": t["cmp.bias_axis"],
-                    "barWidth": 0.6, "barRadius": 0.1, "legend": {"showLegend": False, "displayMode": "list",
-                                                                   "placement": "bottom"},
-                    "tooltip": {"mode": "single", "sort": "none"}, "text": {"valueSize": 12}},
-    }
-
-
-def pair_forest(lang) -> dict:
-    """Forest plot bằng cột chồng nổi: đoạn trong suốt từ 0 tới mép gần, đoạn màu là khoảng CI.
-    Barchart chồng phần âm và phần dương riêng, nên tách mỗi khoảng thành phần âm và phần dương."""
-    t = TEXT[lang]
-    pair = 'housing_model_pair{{stat="{s}"}}'
-    low, high = pair.format(s="ci95_low"), pair.format(s="ci95_high")
-    q = {
-        "A": f"max by (pair) (clamp_max({high}, 0))",                                        # 0 -> mép phải (âm)
-        "B": f"max by (pair) (clamp_max({low}, 0)) - max by (pair) (clamp_max({high}, 0))",  # phần âm của CI
-        "C": f"max by (pair) (clamp_min({low}, 0))",                                         # 0 -> mép trái (dương)
-        "D": f"max by (pair) (clamp_min({high}, 0)) - max by (pair) (clamp_min({low}, 0))",  # phần dương của CI
-        "E": f"max by (pair) ({pair.format(s='mean_diff_pp')})",
-        "F": f"max by (pair) ({low})",
-        "G": f"max by (pair) ({high})",
-    }
-    hidden = {"id": "custom.hideFrom", "value": {"viz": False, "legend": True, "tooltip": True}}
-    info_only = {"id": "custom.hideFrom", "value": {"viz": True, "legend": True, "tooltip": False}}
-    transparent = _prop("custom.fillOpacity", 0)
-    ci_color = _prop("color", {"mode": "fixed", "fixedColor": BLUE})
-    return {
-        "type": "barchart", "title": t["cmp.pairs"], "description": t["cmp.pairs_desc"], "datasource": DS,
-        "gridPos": {"x": 9, "y": 6, "w": 15, "h": 13},
-        "targets": [_instant_table(expr, ref) for ref, expr in q.items()],
-        "transformations": [
-            {"id": "joinByField", "options": {"byField": "pair", "mode": "outer"}},
-            {"id": "sortBy", "options": {"sort": [{"field": "Value #E", "desc": False}]}},
-            _organize({"Value #B": t["cmp.ci"], "Value #D": t["cmp.ci"] + " ",
-                       "Value #E": t["cmp.mean"], "Value #F": t["cmp.low"], "Value #G": t["cmp.high"]},
-                      TIME_COLS),
-        ],
-        "fieldConfig": {"defaults": {
-            "unit": "none", "decimals": 2,
-            "custom": {"fillOpacity": 90, "lineWidth": 0, "gradientMode": "none", "axisCenteredZero": True,
-                       "axisLabel": t["cmp.pairs_axis"]},
-        }, "overrides": [
-            _by_name("Value #A", transparent, hidden),
-            _by_name("Value #C", transparent, hidden),
-            _by_name(t["cmp.ci"], ci_color, {"id": "custom.hideFrom",
-                                            "value": {"viz": False, "legend": False, "tooltip": True}}),
-            _by_name(t["cmp.ci"] + " ", ci_color, hidden),
-            _by_name(t["cmp.mean"], info_only), _by_name(t["cmp.low"], info_only),
-            _by_name(t["cmp.high"], info_only),
-            padded_labels("pair"),
-        ]},
-        "options": {"orientation": "horizontal", "xField": "pair", "showValue": "never", "stacking": "normal",
-                    "barWidth": 0.45, "barRadius": 0, "xTickLabelMaxLength": 30,
-                    "legend": {"showLegend": False, "displayMode": "list", "placement": "bottom"},
-                    "tooltip": {"mode": "multi", "sort": "none"}},
-    }
-
-
-def corr_grid(lang) -> dict:
-    t = TEXT[lang]
-    # Chỉ cặp sai gần như giống nhau (>= 0,9: ba mô hình cây) đổi màu; đường chéo luôn 1 nên ẩn đi.
-    steps = [{"color": "text", "value": None}, {"color": BLUE, "value": 0.9}]
-    names = [name for _, name in CMP_MODELS]
-    return {
-        "type": "table", "title": t["cmp.corr"], "description": t["cmp.corr_desc"], "datasource": DS,
-        "gridPos": {"x": 6, "y": 36, "w": 12, "h": 11},
-        "targets": [_instant_table("max by (model_a, model_b) (housing_model_residual_correlation)", "A")],
-        "transformations": [
-            {"id": "groupingToMatrix", "options": {"columnField": "model_b", "rowField": "model_a",
-                                                   "valueField": "Value"}},
-            {"id": "sortBy", "options": {"sort": [{"field": CMP_CHOSEN, "desc": True}]}},
-            _organize({"model_a\\model_b": t["cmp.col_model"]}, (), ["model_a\\model_b"] + names),
-        ],
-        "fieldConfig": {"defaults": {
-            "decimals": 2, "color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": steps},
-            "mappings": [{"type": "range", "options": {"from": 0.9999, "to": 1.0001,
-                                                       "result": {"text": "—", "color": GRAY, "index": 0}}}],
-            "custom": {"align": "center", "minWidth": 50, "cellOptions": TEXT_CELL},
-        }, "overrides": [
-            _by_name(t["cmp.col_model"], _prop("custom.cellOptions", {"type": "auto"}), _prop("custom.align", "left")),
-        ]},
-        "options": {"showHeader": True, "cellHeight": "md", "footer": {"show": False}},
-    }
-
-
-def importance_grid(lang) -> dict:
-    t = TEXT[lang]
-    steps = [{"color": "text", "value": None}, {"color": BLUE, "value": 15}]   # đặc trưng chính của từng mô hình
-    trees = [(code, name) for code, name in CMP_MODELS if code in CMP_TREES]
-    targets = [_instant_table(f'max by (feature) (housing_model_feature_importance{{model="{code}"}})', "ABC"[i])
-               for i, (code, _) in enumerate(trees)]
-    rename = {f"Value #{'ABC'[i]}": name for i, (_, name) in enumerate(trees)}
-    rename["feature"] = t["cmp.col_feature"]
-    return {
-        "type": "table", "title": t["cmp.importance"], "description": t["cmp.importance_desc"], "datasource": DS,
-        "gridPos": {"x": 18, "y": 36, "w": 6, "h": 11},
-        "targets": targets,
-        "transformations": [
-            {"id": "joinByField", "options": {"byField": "feature", "mode": "outer"}},
-            {"id": "sortBy", "options": {"sort": [{"field": "Value #A", "desc": True}]}},
-            _organize(rename, TIME_COLS),
-        ],
-        "fieldConfig": {"defaults": {
-            "unit": "percent", "decimals": 1, "color": {"mode": "thresholds"},
-            "thresholds": {"mode": "absolute", "steps": steps},
-            "custom": {"align": "center", "minWidth": 50, "cellOptions": TEXT_CELL},
-        }, "overrides": [
-            _by_name(t["cmp.col_feature"], _prop("custom.cellOptions", {"type": "auto"}),
-                     _prop("custom.align", "left"), _prop("mappings", [_name_mapping(FEATURE_NAMES[lang])])),
-        ]},
-        "options": {"showHeader": True, "cellHeight": "sm", "footer": {"show": False}},
     }
 
 
@@ -1141,35 +857,20 @@ def compare_dashboard(lang: str) -> dict:
         "-2": {"text": t["cmp.vs_a"], "index": 0}, "-1": {"text": t["cmp.vs_tie"], "index": 1},
         "0": {"text": t["cmp.vs_tie"], "index": 2}, "1": {"text": t["cmp.vs_tie"], "index": 3},
         "2": {"text": t["cmp.vs_b"], "index": 4}}}]
-    segment = 'housing_model_segment_mape{{dimension="{d}",model="{{model}}"}}'
     panels = [
         {"type": "text", "title": "", "gridPos": {"x": 0, "y": 0, "w": 24, "h": 2}, "transparent": True,
          "options": {"mode": "markdown", "content": t["cmp.banner"]}},
-        cmp_stat(t["cmp.date"], t["cmp.date_desc"], "max(housing_model_comparison_info)", 0, 3,
-                 unit="time:DD/MM/YYYY"),
-        cmp_stat(t["cmp.chosen"], t["cmp.chosen_desc"], "max by (chosen) (housing_model_comparison_info)", 3, 3,
+        cmp_stat(t["cmp.chosen"], t["cmp.chosen_desc"], "max by (chosen) (housing_model_comparison_info)", 0, 5,
                  legend="{{chosen}}", text_mode="name"),
-        cmp_stat(t["cmp.mape"], t["cmp.mape"], f"max({chosen.format(m='holdout_mape')})", 6, 3,
+        cmp_stat(t["cmp.mape"], t["cmp.mape_desc"], f"max({chosen.format(m='holdout_mape')})", 5, 4,
                  unit="percent", decimals=2),
-        cmp_stat(t["cmp.r2"], t["cmp.r2"], f"max({chosen.format(m='holdout_r2')})", 9, 3, decimals=3),
-        cmp_stat(t["cmp.rows"], t["cmp.rows_desc"], "max by (holdout_rows) (housing_model_comparison_info)",
-                 12, 3, legend=t["cmp.rows_fmt"], text_mode="name"),
         cmp_stat(t["cmp.naive"], t["cmp.naive_desc"],
-                 'max(housing_model_naive_baseline{best="1",metric="mape"})', 15, 3, unit="percent", decimals=2),
+                 'max(housing_model_naive_baseline{best="1",metric="mape"})', 9, 5, unit="percent", decimals=2),
+        cmp_stat(t["cmp.rows"], t["cmp.rows_desc"], "max by (holdout_rows) (housing_model_comparison_info)",
+                 14, 4, legend=t["cmp.rows_fmt"], text_mode="name"),
         cmp_stat(t["cmp.vs"], t["cmp.vs_desc"], verdict, 18, 6, mappings=vs_map),
-        tuning_bars(lang),
-        scorecard(lang),
-        heat_grid(lang, t["cmp.by_price"], t["cmp.grid_desc"], 0, 29, 12, 7, segment.format(d="price"),
-                  "group", t["cmp.col_band"], extra="count, order"),
-        heat_grid(lang, t["cmp.by_area"], t["cmp.grid_desc"], 12, 29, 12, 7, segment.format(d="area"),
-                  "group", t["cmp.col_band"], extra="count, order"),
-        bias_bars(lang),
-        pair_forest(lang),
-        corr_grid(lang),
-        importance_grid(lang),
-        heat_grid(lang, t["cmp.wards"], t["cmp.wards_desc"], 0, 47, 24, 14,
-                  'housing_model_ward_mape{model="{model}"}', "ward", t["cmp.col_ward"], extra="count",
-                  key_width=150),
+        mape_bars(lang),
+        score_table(lang),
     ]
     return dashboard("compare", lang, panels, ["housing", "mlops", "model-comparison"], "", "now-1h",
                      [ds_variable(lang)])
@@ -1194,7 +895,8 @@ HEADERS = {
 """,
 }
 HEADERS["compare"] = """# Dashboard Grafana so sánh 6 mô hình theo thời gian (XGBoost, LightGBM, CatBoost, MLP, LSTM,
-# FT-Transformer), hai bản EN/VI. Mỗi mô hình dùng bản có CV MAPE thấp hơn (nhãn selected="1").
+# FT-Transformer), hai bản EN/VI, chỉ hiện những gì Bảng 4.3 của khoá luận trình bày. Mỗi mô hình dùng
+# bản có CV MAPE thấp hơn (nhãn selected="1").
 #
 # Số là kết quả THÍ NGHIỆM OFFLINE (docs/model-comparison ở repo chính), API đọc file
 # serving/model_comparison.json và xuất thành metric housing_model_*. Số tĩnh: mọi panel là
