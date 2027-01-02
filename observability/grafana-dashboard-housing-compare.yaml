@@ -17,7 +17,7 @@ data:
   housing-compare.json: |
     {
       "uid": "housing-mlops-compare",
-      "title": "Housing MLOps — Model comparison (offline experiment)",
+      "title": "Housing MLOps — Choosing the model: 6 algorithms compared",
       "tags": [
         "housing",
         "mlops",
@@ -71,7 +71,7 @@ data:
           "transparent": true,
           "options": {
             "mode": "markdown",
-            "content": "**Offline experiment (thesis Table 4.3), not the live model.** Six models trained on listings before 01/12/2026 and scored on the December test set. The live model's metrics are on `GET /model`."
+            "content": "**Comparison run once on 01/01/2027 to choose the algorithm (thesis Table 4.3).** Six models trained on listings before 01/12/2026 and scored on the December test set. These numbers do not change when CT retrains: the live model's numbers are in the web app's version box and the ops Training screen."
           },
           "fieldConfig": {
             "defaults": {
@@ -819,7 +819,7 @@ data:
   housing-compare-vi.json: |
     {
       "uid": "housing-mlops-compare-vi",
-      "title": "Housing MLOps — So sánh mô hình (thí nghiệm offline)",
+      "title": "Housing MLOps — Chọn mô hình: so sánh 6 thuật toán",
       "tags": [
         "housing",
         "mlops",
@@ -873,7 +873,7 @@ data:
           "transparent": true,
           "options": {
             "mode": "markdown",
-            "content": "**Thí nghiệm offline (Bảng 4.3 khoá luận), không phải model đang chạy.** Sáu mô hình train trên tin đăng trước 01/12/2026, chấm trên test set tháng 12. Số của model đang serve nằm ở `GET /model`."
+            "content": "**So sánh 6 mô hình để chọn thuật toán, chạy một lần ngày 01/01/2027 (Bảng 4.3 khoá luận).** Train trên tin đăng trước 01/12/2026, chấm trên test set tháng 12. Số ở đây không đổi khi CT train lại: số của model đang chạy xem ở ô phiên bản trên web và màn Huấn luyện của ops."
           },
           "fieldConfig": {
             "defaults": {

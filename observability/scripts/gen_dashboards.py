@@ -681,10 +681,11 @@ MAPE_STEPS = [{"color": BLUE, "value": None}, {"color": "red", "value": GATE_MAP
 
 CMP_TEXT = {
     "en": {
-        "compare.title": "Housing MLOps — Model comparison (offline experiment)",
-        "cmp.banner": ("**Offline experiment (thesis Table 4.3), not the live model.** Six models trained on listings "
-                       "before 01/12/2026 and scored on the December test set. The live model's metrics are on "
-                       "`GET /model`."),
+        "compare.title": "Housing MLOps — Choosing the model: 6 algorithms compared",
+        "cmp.banner": ("**Comparison run once on 01/01/2027 to choose the algorithm (thesis Table 4.3).** Six models "
+                       "trained on listings before 01/12/2026 and scored on the December test set. These numbers do "
+                       "not change when CT retrains: the live model's numbers are in the web app's version box and "
+                       "the ops Training screen."),
         "cmp.chosen": "Chosen model", "cmp.chosen_desc": "Lowest CV MAPE of the six.",
         "cmp.mape": "Test MAPE", "cmp.mape_desc": "MAPE of the chosen model on the December test set.",
         "cmp.naive": "Non-ML baseline",
@@ -706,10 +707,10 @@ CMP_TEXT = {
         "cmp.gate_ok": "✓ Pass", "cmp.gate_fail": "✗ Fail",
     },
     "vi": {
-        "compare.title": "Housing MLOps — So sánh mô hình (thí nghiệm offline)",
-        "cmp.banner": ("**Thí nghiệm offline (Bảng 4.3 khoá luận), không phải model đang chạy.** Sáu mô hình train "
-                       "trên tin đăng trước 01/12/2026, chấm trên test set tháng 12. Số của model đang serve nằm ở "
-                       "`GET /model`."),
+        "compare.title": "Housing MLOps — Chọn mô hình: so sánh 6 thuật toán",
+        "cmp.banner": ("**So sánh 6 mô hình để chọn thuật toán, chạy một lần ngày 01/01/2027 (Bảng 4.3 khoá luận).** "
+                       "Train trên tin đăng trước 01/12/2026, chấm trên test set tháng 12. Số ở đây không đổi khi CT "
+                       "train lại: số của model đang chạy xem ở ô phiên bản trên web và màn Huấn luyện của ops."),
         "cmp.chosen": "Mô hình được chọn", "cmp.chosen_desc": "CV MAPE thấp nhất trong sáu mô hình.",
         "cmp.mape": "MAPE test", "cmp.mape_desc": "MAPE của mô hình được chọn trên test set tháng 12.",
         "cmp.naive": "Baseline không ML",
