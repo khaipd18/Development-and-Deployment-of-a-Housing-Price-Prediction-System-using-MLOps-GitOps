@@ -10,7 +10,7 @@ resources:
     cpu: 500m
     memory: 512Mi
 image:
-  tag: 8982fb9fbc9ddf7feab9f1880ee66f342ef4dad6
+  tag: 6413e3194cc441d463c8cc3561c575858944fa45
 # HPA (T12). Mục tiêu là ĐO được hành vi auto-scaling dưới tải, nên ngưỡng CPU đặt
 # thấp (60%) để scale xảy ra trong khung thời gian của một lần load test thay vì
 # phải đẩy tải cực lớn.
