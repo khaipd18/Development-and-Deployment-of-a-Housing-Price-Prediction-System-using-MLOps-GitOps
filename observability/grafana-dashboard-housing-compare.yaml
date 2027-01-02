@@ -650,7 +650,7 @@ data:
         {
           "type": "table",
           "title": "Accuracy and cost",
-          "description": "Each row is the variant the model uses. Gap = test MAPE − train MAPE (overfitting). Fit time, predict time and size were measured once on a 4-thread CPU. The gate column checks all three eval-gate thresholds. Each bar uses its own scale; read along the row.",
+          "description": "Each row is the variant the model uses. Gap = test MAPE − train MAPE (overfitting). Fit time, predict time and size were measured once on a 4-thread CPU. The gate column checks all three eval-gate thresholds. Red MAPE = worse than the non-ML baseline.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -829,7 +829,7 @@ data:
           "fieldConfig": {
             "defaults": {
               "custom": {
-                "align": "auto",
+                "align": "right",
                 "minWidth": 50,
                 "cellOptions": {
                   "type": "auto"
@@ -846,7 +846,11 @@ data:
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 130
+                    "value": 150
+                  },
+                  {
+                    "id": "custom.align",
+                    "value": "left"
                   }
                 ]
               },
@@ -857,22 +861,6 @@ data:
                 },
                 "properties": [
                   {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "gauge",
-                      "mode": "basic",
-                      "valueDisplayMode": "text"
-                    }
-                  },
-                  {
-                    "id": "max",
-                    "value": 15
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  },
-                  {
                     "id": "decimals",
                     "value": 2
                   },
@@ -881,10 +869,31 @@ data:
                     "value": "percent"
                   },
                   {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
                     "id": "color",
                     "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#338ced"
+                      "mode": "thresholds"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "text",
+                          "value": null
+                        },
+                        {
+                          "color": "red",
+                          "value": 12.1
+                        }
+                      ]
                     }
                   }
                 ]
@@ -964,35 +973,12 @@ data:
                 },
                 "properties": [
                   {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "gauge",
-                      "mode": "basic",
-                      "valueDisplayMode": "text"
-                    }
-                  },
-                  {
-                    "id": "max",
-                    "value": 5
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  },
-                  {
                     "id": "decimals",
                     "value": 2
                   },
                   {
                     "id": "unit",
                     "value": "none"
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#338ced"
-                    }
                   }
                 ]
               },
@@ -1003,35 +989,12 @@ data:
                 },
                 "properties": [
                   {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "gauge",
-                      "mode": "basic",
-                      "valueDisplayMode": "text"
-                    }
-                  },
-                  {
-                    "id": "max",
-                    "value": 400
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  },
-                  {
                     "id": "decimals",
                     "value": 1
                   },
                   {
                     "id": "unit",
                     "value": "none"
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#338ced"
-                    }
                   }
                 ]
               },
@@ -1042,35 +1005,12 @@ data:
                 },
                 "properties": [
                   {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "gauge",
-                      "mode": "basic",
-                      "valueDisplayMode": "text"
-                    }
-                  },
-                  {
-                    "id": "max",
-                    "value": 150
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  },
-                  {
                     "id": "decimals",
                     "value": 1
                   },
                   {
                     "id": "unit",
                     "value": "none"
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#338ced"
-                    }
                   }
                 ]
               },
@@ -1081,35 +1021,12 @@ data:
                 },
                 "properties": [
                   {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "gauge",
-                      "mode": "basic",
-                      "valueDisplayMode": "text"
-                    }
-                  },
-                  {
-                    "id": "max",
-                    "value": 5
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  },
-                  {
                     "id": "decimals",
                     "value": 2
                   },
                   {
                     "id": "unit",
                     "value": "none"
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#338ced"
-                    }
                   }
                 ]
               },
@@ -1164,7 +1081,7 @@ data:
         {
           "type": "table",
           "title": "MAPE by price band (billion VND)",
-          "description": "Test MAPE (%) for each band and model. Brighter cells mean larger error. Bands with few listings (column n) are noisy.",
+          "description": "Test MAPE (%) for each band and model. Red = worse than the non-ML baseline (12.1%). Bands with few listings (column n) are noisy.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -1318,10 +1235,7 @@ data:
                 "align": "center",
                 "minWidth": 50,
                 "cellOptions": {
-                  "type": "color-background",
-                  "mode": "basic",
-                  "applyToRow": false,
-                  "wrapText": false
+                  "type": "color-text"
                 }
               },
               "color": {
@@ -1331,24 +1245,12 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "#1c2b3f",
+                    "color": "text",
                     "value": null
                   },
                   {
-                    "color": "#1f4777",
-                    "value": 6
-                  },
-                  {
-                    "color": "#2862a6",
-                    "value": 9
-                  },
-                  {
-                    "color": "#338ced",
-                    "value": 12
-                  },
-                  {
-                    "color": "#8fc1f7",
-                    "value": 16
+                    "color": "red",
+                    "value": 12.1
                   }
                 ]
               },
@@ -1420,7 +1322,7 @@ data:
         {
           "type": "table",
           "title": "MAPE by floor area (m²)",
-          "description": "Test MAPE (%) for each band and model. Brighter cells mean larger error. Bands with few listings (column n) are noisy.",
+          "description": "Test MAPE (%) for each band and model. Red = worse than the non-ML baseline (12.1%). Bands with few listings (column n) are noisy.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -1574,10 +1476,7 @@ data:
                 "align": "center",
                 "minWidth": 50,
                 "cellOptions": {
-                  "type": "color-background",
-                  "mode": "basic",
-                  "applyToRow": false,
-                  "wrapText": false
+                  "type": "color-text"
                 }
               },
               "color": {
@@ -1587,24 +1486,12 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "#1c2b3f",
+                    "color": "text",
                     "value": null
                   },
                   {
-                    "color": "#1f4777",
-                    "value": 6
-                  },
-                  {
-                    "color": "#2862a6",
-                    "value": 9
-                  },
-                  {
-                    "color": "#338ced",
-                    "value": 12
-                  },
-                  {
-                    "color": "#8fc1f7",
-                    "value": 16
+                    "color": "red",
+                    "value": 12.1
                   }
                 ]
               },
@@ -2133,7 +2020,7 @@ data:
         {
           "type": "table",
           "title": "Residual correlation",
-          "description": "How alike two models' errors are on the test set. The three tree models are 0.91–0.94, so averaging them gains little. LSTM and FT-Transformer are 0.73–0.78 against the trees and MLP 0.60–0.71: they err differently.",
+          "description": "How alike two models' errors are on the test set (blue = 0.9 or more). The three tree models are 0.91–0.94, so averaging them gains little. LSTM and FT-Transformer are 0.73–0.78 against the trees and MLP 0.60–0.71: they err differently.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -2205,33 +2092,34 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "#1c2b3f",
+                    "color": "text",
                     "value": null
-                  },
-                  {
-                    "color": "#1f4777",
-                    "value": 0.75
-                  },
-                  {
-                    "color": "#2862a6",
-                    "value": 0.85
                   },
                   {
                     "color": "#338ced",
                     "value": 0.9
-                  },
-                  {
-                    "color": "#8fc1f7",
-                    "value": 0.99
                   }
                 ]
               },
+              "mappings": [
+                {
+                  "type": "range",
+                  "options": {
+                    "from": 0.9999,
+                    "to": 1.0001,
+                    "result": {
+                      "text": "—",
+                      "color": "#5c6370",
+                      "index": 0
+                    }
+                  }
+                }
+              ],
               "custom": {
                 "align": "center",
                 "minWidth": 50,
                 "cellOptions": {
-                  "type": "color-background",
-                  "mode": "basic"
+                  "type": "color-text"
                 }
               },
               "noValue": "No data"
@@ -2268,7 +2156,7 @@ data:
         {
           "type": "table",
           "title": "Feature importance (tree models)",
-          "description": "Normalized to 100% per model. The measures differ (XGBoost gain, CatBoost PredictionValuesChange, LightGBM split count), so compare ranks down a column, not bar sizes across columns. MLP, LSTM and FT-Transformer have no native importance.",
+          "description": "Normalized to 100% per model; blue = 15% or more. The measures differ (XGBoost gain, CatBoost PredictionValuesChange, LightGBM split count), so compare ranks down a column, not bar sizes across columns. MLP, LSTM and FT-Transformer have no native importance.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -2365,24 +2253,12 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "#1c2b3f",
+                    "color": "text",
                     "value": null
-                  },
-                  {
-                    "color": "#1f4777",
-                    "value": 5
-                  },
-                  {
-                    "color": "#2862a6",
-                    "value": 10
                   },
                   {
                     "color": "#338ced",
                     "value": 15
-                  },
-                  {
-                    "color": "#8fc1f7",
-                    "value": 25
                   }
                 ]
               },
@@ -2390,8 +2266,7 @@ data:
                 "align": "center",
                 "minWidth": 50,
                 "cellOptions": {
-                  "type": "color-background",
-                  "mode": "basic"
+                  "type": "color-text"
                 }
               },
               "noValue": "No data"
@@ -2474,7 +2349,7 @@ data:
         {
           "type": "table",
           "title": "MAPE by ward (wards with enough test listings to rank)",
-          "description": "Sorted by the chosen model's error, worst first. Same colour scale as the band grids.",
+          "description": "Sorted by the chosen model's error, worst first. Red = worse than the non-ML baseline (12.1%).",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -2624,10 +2499,7 @@ data:
                 "align": "center",
                 "minWidth": 50,
                 "cellOptions": {
-                  "type": "color-background",
-                  "mode": "basic",
-                  "applyToRow": false,
-                  "wrapText": false
+                  "type": "color-text"
                 }
               },
               "color": {
@@ -2637,24 +2509,12 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "#1c2b3f",
+                    "color": "text",
                     "value": null
                   },
                   {
-                    "color": "#1f4777",
-                    "value": 6
-                  },
-                  {
-                    "color": "#2862a6",
-                    "value": 9
-                  },
-                  {
-                    "color": "#338ced",
-                    "value": 12
-                  },
-                  {
-                    "color": "#8fc1f7",
-                    "value": 16
+                    "color": "red",
+                    "value": 12.1
                   }
                 ]
               },
@@ -3362,7 +3222,7 @@ data:
         {
           "type": "table",
           "title": "Độ chính xác và chi phí",
-          "description": "Mỗi hàng là bản mô hình đó dùng. Vênh = MAPE test − MAPE train (mức overfit). Thời gian train, thời gian dự đoán và kích thước đo một lần trên CPU 4 luồng. Cột Gate kiểm cả ba ngưỡng của eval gate. Mỗi thanh một thang riêng, đọc theo hàng.",
+          "description": "Mỗi hàng là bản mô hình đó dùng. Vênh = MAPE test − MAPE train (mức overfit). Thời gian train, thời gian dự đoán và kích thước đo một lần trên CPU 4 luồng. Cột Gate kiểm cả ba ngưỡng của eval gate. MAPE chữ đỏ = tệ hơn baseline không ML.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -3541,7 +3401,7 @@ data:
           "fieldConfig": {
             "defaults": {
               "custom": {
-                "align": "auto",
+                "align": "right",
                 "minWidth": 50,
                 "cellOptions": {
                   "type": "auto"
@@ -3558,7 +3418,11 @@ data:
                 "properties": [
                   {
                     "id": "custom.width",
-                    "value": 130
+                    "value": 150
+                  },
+                  {
+                    "id": "custom.align",
+                    "value": "left"
                   }
                 ]
               },
@@ -3569,22 +3433,6 @@ data:
                 },
                 "properties": [
                   {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "gauge",
-                      "mode": "basic",
-                      "valueDisplayMode": "text"
-                    }
-                  },
-                  {
-                    "id": "max",
-                    "value": 15
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  },
-                  {
                     "id": "decimals",
                     "value": 2
                   },
@@ -3593,10 +3441,31 @@ data:
                     "value": "percent"
                   },
                   {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-text"
+                    }
+                  },
+                  {
                     "id": "color",
                     "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#338ced"
+                      "mode": "thresholds"
+                    }
+                  },
+                  {
+                    "id": "thresholds",
+                    "value": {
+                      "mode": "absolute",
+                      "steps": [
+                        {
+                          "color": "text",
+                          "value": null
+                        },
+                        {
+                          "color": "red",
+                          "value": 12.1
+                        }
+                      ]
                     }
                   }
                 ]
@@ -3676,35 +3545,12 @@ data:
                 },
                 "properties": [
                   {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "gauge",
-                      "mode": "basic",
-                      "valueDisplayMode": "text"
-                    }
-                  },
-                  {
-                    "id": "max",
-                    "value": 5
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  },
-                  {
                     "id": "decimals",
                     "value": 2
                   },
                   {
                     "id": "unit",
                     "value": "none"
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#338ced"
-                    }
                   }
                 ]
               },
@@ -3715,35 +3561,12 @@ data:
                 },
                 "properties": [
                   {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "gauge",
-                      "mode": "basic",
-                      "valueDisplayMode": "text"
-                    }
-                  },
-                  {
-                    "id": "max",
-                    "value": 400
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  },
-                  {
                     "id": "decimals",
                     "value": 1
                   },
                   {
                     "id": "unit",
                     "value": "none"
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#338ced"
-                    }
                   }
                 ]
               },
@@ -3754,35 +3577,12 @@ data:
                 },
                 "properties": [
                   {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "gauge",
-                      "mode": "basic",
-                      "valueDisplayMode": "text"
-                    }
-                  },
-                  {
-                    "id": "max",
-                    "value": 150
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  },
-                  {
                     "id": "decimals",
                     "value": 1
                   },
                   {
                     "id": "unit",
                     "value": "none"
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#338ced"
-                    }
                   }
                 ]
               },
@@ -3793,35 +3593,12 @@ data:
                 },
                 "properties": [
                   {
-                    "id": "custom.cellOptions",
-                    "value": {
-                      "type": "gauge",
-                      "mode": "basic",
-                      "valueDisplayMode": "text"
-                    }
-                  },
-                  {
-                    "id": "max",
-                    "value": 5
-                  },
-                  {
-                    "id": "min",
-                    "value": 0
-                  },
-                  {
                     "id": "decimals",
                     "value": 2
                   },
                   {
                     "id": "unit",
                     "value": "none"
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#338ced"
-                    }
                   }
                 ]
               },
@@ -3876,7 +3653,7 @@ data:
         {
           "type": "table",
           "title": "MAPE theo khoảng giá (tỷ đồng)",
-          "description": "MAPE test (%) của từng nhóm và từng mô hình. Ô càng sáng là sai càng nhiều. Nhóm ít tin (cột n) thì số dao động mạnh.",
+          "description": "MAPE test (%) của từng nhóm và từng mô hình. Chữ đỏ = tệ hơn baseline không ML (12,1%). Nhóm ít tin (cột n) thì số dao động mạnh.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -4030,10 +3807,7 @@ data:
                 "align": "center",
                 "minWidth": 50,
                 "cellOptions": {
-                  "type": "color-background",
-                  "mode": "basic",
-                  "applyToRow": false,
-                  "wrapText": false
+                  "type": "color-text"
                 }
               },
               "color": {
@@ -4043,24 +3817,12 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "#1c2b3f",
+                    "color": "text",
                     "value": null
                   },
                   {
-                    "color": "#1f4777",
-                    "value": 6
-                  },
-                  {
-                    "color": "#2862a6",
-                    "value": 9
-                  },
-                  {
-                    "color": "#338ced",
-                    "value": 12
-                  },
-                  {
-                    "color": "#8fc1f7",
-                    "value": 16
+                    "color": "red",
+                    "value": 12.1
                   }
                 ]
               },
@@ -4132,7 +3894,7 @@ data:
         {
           "type": "table",
           "title": "MAPE theo diện tích (m²)",
-          "description": "MAPE test (%) của từng nhóm và từng mô hình. Ô càng sáng là sai càng nhiều. Nhóm ít tin (cột n) thì số dao động mạnh.",
+          "description": "MAPE test (%) của từng nhóm và từng mô hình. Chữ đỏ = tệ hơn baseline không ML (12,1%). Nhóm ít tin (cột n) thì số dao động mạnh.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -4286,10 +4048,7 @@ data:
                 "align": "center",
                 "minWidth": 50,
                 "cellOptions": {
-                  "type": "color-background",
-                  "mode": "basic",
-                  "applyToRow": false,
-                  "wrapText": false
+                  "type": "color-text"
                 }
               },
               "color": {
@@ -4299,24 +4058,12 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "#1c2b3f",
+                    "color": "text",
                     "value": null
                   },
                   {
-                    "color": "#1f4777",
-                    "value": 6
-                  },
-                  {
-                    "color": "#2862a6",
-                    "value": 9
-                  },
-                  {
-                    "color": "#338ced",
-                    "value": 12
-                  },
-                  {
-                    "color": "#8fc1f7",
-                    "value": 16
+                    "color": "red",
+                    "value": 12.1
                   }
                 ]
               },
@@ -4845,7 +4592,7 @@ data:
         {
           "type": "table",
           "title": "Tương quan phần dư",
-          "description": "Lỗi của hai mô hình giống nhau đến đâu trên test set. Ba mô hình cây 0,91–0,94 nên lấy trung bình chúng không lợi bao nhiêu. LSTM và FT-Transformer 0,73–0,78 so với mô hình cây, MLP 0,60–0,71: sai theo kiểu khác.",
+          "description": "Lỗi của hai mô hình giống nhau đến đâu trên test set (xanh = từ 0,9). Ba mô hình cây 0,91–0,94 nên lấy trung bình chúng không lợi bao nhiêu. LSTM và FT-Transformer 0,73–0,78 so với mô hình cây, MLP 0,60–0,71: sai theo kiểu khác.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -4917,33 +4664,34 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "#1c2b3f",
+                    "color": "text",
                     "value": null
-                  },
-                  {
-                    "color": "#1f4777",
-                    "value": 0.75
-                  },
-                  {
-                    "color": "#2862a6",
-                    "value": 0.85
                   },
                   {
                     "color": "#338ced",
                     "value": 0.9
-                  },
-                  {
-                    "color": "#8fc1f7",
-                    "value": 0.99
                   }
                 ]
               },
+              "mappings": [
+                {
+                  "type": "range",
+                  "options": {
+                    "from": 0.9999,
+                    "to": 1.0001,
+                    "result": {
+                      "text": "—",
+                      "color": "#5c6370",
+                      "index": 0
+                    }
+                  }
+                }
+              ],
               "custom": {
                 "align": "center",
                 "minWidth": 50,
                 "cellOptions": {
-                  "type": "color-background",
-                  "mode": "basic"
+                  "type": "color-text"
                 }
               },
               "noValue": "Chưa có dữ liệu"
@@ -4980,7 +4728,7 @@ data:
         {
           "type": "table",
           "title": "Độ quan trọng đặc trưng (mô hình cây)",
-          "description": "Chuẩn hoá về 100% trong từng mô hình. Cách đo khác nhau (XGBoost gain, CatBoost PredictionValuesChange, LightGBM số lần tách), nên so thứ hạng trong một cột, không so độ lớn giữa các cột. MLP, LSTM và FT-Transformer không có độ quan trọng sẵn.",
+          "description": "Chuẩn hoá về 100% trong từng mô hình; xanh = từ 15%. Cách đo khác nhau (XGBoost gain, CatBoost PredictionValuesChange, LightGBM số lần tách), nên so thứ hạng trong một cột, không so độ lớn giữa các cột. MLP, LSTM và FT-Transformer không có độ quan trọng sẵn.",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -5077,24 +4825,12 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "#1c2b3f",
+                    "color": "text",
                     "value": null
-                  },
-                  {
-                    "color": "#1f4777",
-                    "value": 5
-                  },
-                  {
-                    "color": "#2862a6",
-                    "value": 10
                   },
                   {
                     "color": "#338ced",
                     "value": 15
-                  },
-                  {
-                    "color": "#8fc1f7",
-                    "value": 25
                   }
                 ]
               },
@@ -5102,8 +4838,7 @@ data:
                 "align": "center",
                 "minWidth": 50,
                 "cellOptions": {
-                  "type": "color-background",
-                  "mode": "basic"
+                  "type": "color-text"
                 }
               },
               "noValue": "Chưa có dữ liệu"
@@ -5186,7 +4921,7 @@ data:
         {
           "type": "table",
           "title": "MAPE theo phường (phường đủ tin trong test set để xếp hạng)",
-          "description": "Xếp theo lỗi của mô hình được chọn, tệ nhất trước. Cùng thang màu với lưới theo nhóm.",
+          "description": "Xếp theo lỗi của mô hình được chọn, tệ nhất trước. Chữ đỏ = tệ hơn baseline không ML (12,1%).",
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
@@ -5336,10 +5071,7 @@ data:
                 "align": "center",
                 "minWidth": 50,
                 "cellOptions": {
-                  "type": "color-background",
-                  "mode": "basic",
-                  "applyToRow": false,
-                  "wrapText": false
+                  "type": "color-text"
                 }
               },
               "color": {
@@ -5349,24 +5081,12 @@ data:
                 "mode": "absolute",
                 "steps": [
                   {
-                    "color": "#1c2b3f",
+                    "color": "text",
                     "value": null
                   },
                   {
-                    "color": "#1f4777",
-                    "value": 6
-                  },
-                  {
-                    "color": "#2862a6",
-                    "value": 9
-                  },
-                  {
-                    "color": "#338ced",
-                    "value": 12
-                  },
-                  {
-                    "color": "#8fc1f7",
-                    "value": 16
+                    "color": "red",
+                    "value": 12.1
                   }
                 ]
               },
